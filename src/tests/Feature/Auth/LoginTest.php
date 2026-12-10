@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithSanctumCsrf;
@@ -83,7 +84,9 @@ class LoginTest extends TestCase
             ->assertJsonPath(
                 'message',
                 'Сначала подтвердите email по ссылке из письма. После этого администратор одобрит доступ.',
-            );
+            )
+            ->assertJsonPath('errors.account_status', UserStatus::PendingEmail->value)
+            ->assertJsonPath('errors.verification_email', $user->email);
     }
 
     /**

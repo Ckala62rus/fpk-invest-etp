@@ -36,7 +36,10 @@ class UserResource extends JsonResource
             ),
             'deleted_at' => $this->deleted_at?->toIso8601String(),
             'roles' => $this->whenLoaded('roles', fn () => $this->getRoleNames()->values()),
-            'profile' => new UserProfileResource($this->whenLoaded('profile')),
+            'profile' => $this->whenLoaded(
+                'profile',
+                fn () => $this->profile === null ? null : new UserProfileResource($this->profile),
+            ),
         ];
     }
 }

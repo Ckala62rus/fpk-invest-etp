@@ -27,11 +27,18 @@ class VerifyEmailController extends ApiController
             return $this->error('Недействительная ссылка подтверждения email.', 403);
         }
 
-        if ($user->email_verified_at === null) {
-            $user->update([
-                'email_verified_at' => now(),
-                'status' => UserStatus::PendingApproval,
-            ]);
+        if ($user->email_verified_at === null || $user->status === UserStatus::PendingEmail) {
+            $attributes = [
+                'status' => $user->approved_at === null
+                    ? UserStatus::PendingApproval
+                    : UserStatus::Active,
+            ];
+
+            if ($user->email_verified_at === null) {
+                $attributes['email_verified_at'] = now();
+            }
+
+            $user->update($attributes);
         }
 
         return $this->success(

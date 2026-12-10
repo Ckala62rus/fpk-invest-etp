@@ -39,9 +39,18 @@ class AuthService implements AuthServiceInterface
         }
 
         if ($user->status !== UserStatus::Active) {
+            $errors = $user->status === UserStatus::PendingEmail
+                ? [
+                    // Пароль уже проверен: UI может безопасно показать кнопку повторной отправки.
+                    'account_status' => UserStatus::PendingEmail->value,
+                    'verification_email' => $user->email,
+                ]
+                : [];
+
             throw new DomainException(
                 message: $this->inactiveAccountMessage($user->status),
                 statusCode: 403,
+                errors: $errors,
             );
         }
 

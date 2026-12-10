@@ -39,6 +39,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetAdminRequestController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ResendEmailVerificationController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\AuctionBidController;
 use App\Http\Controllers\AuctionPresenceController;
@@ -141,6 +142,8 @@ Route::prefix('auth')->group(function (): void {
     Route::get('/email/verify/{user}/{hash}', VerifyEmailController::class)
         ->middleware('signed')
         ->name('auth.email.verify');
+    // Нужен, чтобы повторно отправить ссылку пользователю, ожидающему подтверждения email.
+    Route::post('/email/resend', ResendEmailVerificationController::class)->middleware('throttle:5,1');
     // Нужен, чтобы запросить письмо сброса пароля.
     Route::post('/password/forgot', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1');
     // Нужен, чтобы задать новый пароль по токену из письма.

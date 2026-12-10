@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\UserStatus;
 use App\Mail\PasswordResetMail;
+use App\Mail\VerifyEmailMail;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use App\Models\UserProfile;
@@ -84,6 +85,47 @@ class AuthEndpointsTest extends TestCase
         );
 
         $this->getJson($url)->assertForbidden();
+    }
+
+    /**
+     * Проверяет повторную отправку ссылки пользователю, ожидающему подтверждения email.
+     *
+     * @return void
+     */
+    public function test_pending_email_user_can_receive_new_verification_link(): void
+    {
+        Mail::fake();
+        $user = User::factory()->pendingEmail()->create();
+
+        $this->postJson('/api/auth/email/resend', ['email' => $user->email])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'Если адрес ожидает подтверждения, письмо отправлено.');
+
+        Mail::assertSent(VerifyEmailMail::class, function (VerifyEmailMail $mail) use ($user): bool {
+            return $mail->user->is($user);
+        });
+    }
+
+    /**
+     * Проверяет, что повторная отправка не раскрывает email или статус учётной записи.
+     *
+     * @return void
+     */
+    public function test_resending_verification_does_not_reveal_account_state(): void
+    {
+        Mail::fake();
+        $verifiedUser = User::factory()->create();
+
+        $this->postJson('/api/auth/email/resend', ['email' => $verifiedUser->email])
+            ->assertOk()
+            ->assertJsonPath('message', 'Если адрес ожидает подтверждения, письмо отправлено.');
+
+        $this->postJson('/api/auth/email/resend', ['email' => 'unknown@example.test'])
+            ->assertOk()
+            ->assertJsonPath('message', 'Если адрес ожидает подтверждения, письмо отправлено.');
+
+        Mail::assertNothingSent();
     }
 
     /**
