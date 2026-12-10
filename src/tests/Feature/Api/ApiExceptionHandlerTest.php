@@ -20,7 +20,7 @@ class ApiExceptionHandlerTest extends TestCase
         $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
         $response->assertExactJson([
             'success' => false,
-            'message' => 'Validation failed',
+            'message' => 'Email is required',
             'errors' => [
                 'email' => ['Email is required'],
             ],

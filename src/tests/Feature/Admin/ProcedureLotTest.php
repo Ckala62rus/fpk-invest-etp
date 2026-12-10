@@ -77,7 +77,7 @@ class ProcedureLotTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
 
-        $procedure = Procedure::factory()->create(['status' => ProcedureStatus::Draft]);
+        $procedure = Procedure::factory()->auction()->create(['status' => ProcedureStatus::Draft]);
         $lot = ProcedureLot::factory()->create([
             'procedure_id' => $procedure->id,
             'name' => 'Старый лот',
@@ -119,7 +119,7 @@ class ProcedureLotTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
 
-        $procedure = Procedure::factory()->published()->create();
+        $procedure = Procedure::factory()->auction()->published()->create();
 
         $this->actingAs($admin)
             ->postJson('/api/admin/procedures/'.$procedure->id.'/lots', [
