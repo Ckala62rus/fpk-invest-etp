@@ -103,12 +103,12 @@ class AdmissionDecisionAction
             );
         }
 
-        if (trim($dto->reason) === '') {
+        if ($dto->decision === AdmissionDecisionEnum::Reject && trim($dto->reason) === '') {
             throw new DomainException(
-                message: 'Укажите причину решения о допуске или недопуске.',
+                message: 'Укажите причину отклонения КП.',
                 statusCode: 422,
                 errors: [
-                    'reason' => ['Укажите причину решения о допуске или недопуске.'],
+                    'reason' => ['Укажите причину отклонения КП.'],
                 ],
             );
         }

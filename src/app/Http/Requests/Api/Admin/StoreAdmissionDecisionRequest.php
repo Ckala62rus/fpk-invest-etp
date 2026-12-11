@@ -31,7 +31,7 @@ class StoreAdmissionDecisionRequest extends FormRequest
     {
         return [
             'decision' => ['required', 'string', Rule::in(array_column(AdmissionDecision::cases(), 'value'))],
-            'reason' => ['required', 'string', 'min:3', 'max:5000'],
+            'reason' => ['nullable', 'string', 'required_if:decision,reject', 'min:3', 'max:5000'],
             'clarification_deadline' => ['sometimes', 'nullable', 'date', 'after:now'],
         ];
     }

@@ -32,11 +32,11 @@ class AdmissionDecisionTest extends TestCase
     }
 
     /**
-     * trade_admin допускает заявку своей процедуры с причиной.
+     * trade_admin допускает заявку своей процедуры без указания причины.
      *
      * @return void
      */
-    public function test_trade_admin_can_admit_proposal_with_reason(): void
+    public function test_trade_admin_can_admit_proposal_without_reason(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -55,7 +55,6 @@ class AdmissionDecisionTest extends TestCase
                 '/api/admin/procedures/'.$procedure->id.'/proposals/'.$proposal->id.'/admission-decision',
                 [
                     'decision' => AdmissionDecisionEnum::Admit->value,
-                    'reason' => 'Документы соответствуют требованиям.',
                 ],
             )
             ->assertCreated()
