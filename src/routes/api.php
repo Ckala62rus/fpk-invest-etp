@@ -201,7 +201,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         // Нужен, чтобы написать уточнение или ответить администратору по КП.
         Route::post('/proposals/{proposal}/messages', [ProposalMessageController::class, 'store'])
             ->whereNumber('proposal');
-
         // Нужен, чтобы участник посмотрел своё КП.
         Route::get('/proposals/{proposal}', [ProposalController::class, 'show'])
             ->whereNumber('proposal');
@@ -236,6 +235,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->middleware('role:super_admin');
     Route::post('/admin/employees', [EmployeeController::class, 'store'])
         ->middleware('role:super_admin');
+    // Нужен, чтобы исправить логин или email внутреннего сотрудника.
+    Route::put('/admin/employees/{employee}', [EmployeeController::class, 'update'])
+        ->middleware('role:super_admin')
+        ->whereNumber('employee');
     // Нужен, чтобы найти и отфильтровать контрагентов в админке.
     Route::get('/admin/users', [UserController::class, 'index'])
         ->middleware('role:super_admin|trade_admin|auditor');
@@ -523,7 +526,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->middleware('role:super_admin|trade_admin')
         ->whereNumber('procedure')
         ->whereNumber('proposal');
-
     Route::middleware('role:super_admin')->group(function (): void {
         // Нужен, чтобы прочитать глобальные сроки (правка документации, продление КП).
         Route::get('/admin/settings', [SettingController::class, 'index']);

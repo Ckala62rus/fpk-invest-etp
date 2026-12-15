@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserStatus;
 use App\Http\Controllers\ApiController;
 use App\Http\Requests\Api\Admin\StoreEmployeeRequest;
+use App\Http\Requests\Api\Admin\UpdateEmployeeCredentialsRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class EmployeeController extends ApiController
 {
@@ -55,5 +57,33 @@ class EmployeeController extends ApiController
             ->log('Создан сотрудник ЭТП');
 
         return $this->created(new UserResource($employee), 'Сотрудник создан.');
+    }
+
+    /**
+     * Исправляет логин или email внутреннего сотрудника.
+     *
+     * @throws NotFoundHttpException
+     */
+    public function update(UpdateEmployeeCredentialsRequest $request, User $employee): JsonResponse
+    {
+        if ($employee->account_type !== 'employee') {
+            throw new NotFoundHttpException('Сотрудник не найден.');
+        }
+
+        $before = $employee->only(['login', 'email']);
+        $employee->update($request->validated());
+        $employee->load('roles');
+
+        activity('user')
+            ->causedBy($request->user())
+            ->performedOn($employee)
+            ->event('employee_credentials_updated')
+            ->withProperties([
+                'before' => $before,
+                'after' => $employee->only(['login', 'email']),
+            ])
+            ->log('Обновлены учётные данные сотрудника ЭТП');
+
+        return $this->success(new UserResource($employee), 'Данные сотрудника обновлены.');
     }
 }
