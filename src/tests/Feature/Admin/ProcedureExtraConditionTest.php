@@ -52,11 +52,11 @@ class ProcedureExtraConditionTest extends TestCase
     }
 
     /**
-     * trade_admin синхронизирует значения условий у чужого черновика.
+     * trade_admin может загрузить шаблоны и синхронизировать значения условий у чужого черновика.
      *
      * @return void
      */
-    public function test_trade_admin_can_sync_condition_values(): void
+    public function test_trade_admin_can_load_templates_and_sync_condition_values(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -74,6 +74,15 @@ class ProcedureExtraConditionTest extends TestCase
         ]);
 
         $this->actingAs($admin)
+            ->getJson('/api/admin/extra-condition-templates')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $template->id]);
+
+        $this->actingAs($admin)
+            ->getJson('/api/admin/procedures/'.$procedure->id.'/extra-conditions')
+            ->assertOk();
+
+        $this->actingAs($admin)
             ->putJson('/api/admin/procedures/'.$procedure->id.'/extra-conditions', [
                 'conditions' => [
                     ['template_id' => $template->id, 'value' => 'Самовывоз'],
@@ -88,6 +97,26 @@ class ProcedureExtraConditionTest extends TestCase
             'template_id' => $template->id,
             'value' => 'Самовывоз',
         ]);
+    }
+
+    /**
+     * trade_admin не может изменять справочник шаблонов.
+     *
+     * @return void
+     */
+    public function test_trade_admin_cannot_manage_templates(): void
+    {
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+
+        $this->actingAs($admin)
+            ->postJson('/api/admin/extra-condition-templates', [
+                'name' => 'Недоступный шаблон',
+                'field_type' => CustomFieldType::Text->value,
+                'is_active' => true,
+            ])
+            ->assertForbidden();
     }
 
     /**

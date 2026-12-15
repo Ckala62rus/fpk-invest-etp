@@ -542,6 +542,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->whereNumber('procedure')
         ->whereNumber('proposal');
 
+    // Нужен, чтобы показать шаблоны доп. условий при просмотре и редактировании ТЗП.
+    Route::get('/admin/extra-condition-templates', [ExtraConditionTemplateController::class, 'index'])
+        ->middleware('role:super_admin|trade_admin|auditor');
+
     Route::middleware('role:super_admin')->group(function (): void {
         // Нужен, чтобы прочитать глобальные сроки (правка документации, продление КП).
         Route::get('/admin/settings', [SettingController::class, 'index']);
@@ -552,8 +556,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         // Нужен, чтобы удалить логотип и вернуть оформление по умолчанию («ФИ»).
         Route::delete('/admin/settings/logo', [SiteLogoController::class, 'destroy']);
 
-        // Нужен, чтобы показать шаблоны доп. условий.
-        Route::get('/admin/extra-condition-templates', [ExtraConditionTemplateController::class, 'index']);
         // Нужен, чтобы создать шаблон доп. условия.
         Route::post('/admin/extra-condition-templates', [ExtraConditionTemplateController::class, 'store']);
         // Нужен, чтобы изменить шаблон доп. условия.
