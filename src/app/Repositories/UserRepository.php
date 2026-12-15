@@ -24,6 +24,7 @@ class UserRepository implements UserRepositoryInterface
     public function paginate(UserFilterDTO $filter): LengthAwarePaginator
     {
         $query = User::query()
+            ->where('account_type', 'counterparty')
             ->with(['roles', 'profile'])
             ->orderByDesc('id');
 

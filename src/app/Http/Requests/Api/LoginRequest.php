@@ -28,7 +28,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'inn' => ['required', 'string'],
+            'identifier' => ['required_without:inn', 'string', 'max:64'],
+            'inn' => ['sometimes', 'string', 'max:12'],
             'password' => ['required', 'string'],
         ];
     }
@@ -41,8 +42,9 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'inn.required' => 'Поле ИНН обязательно для заполнения.',
-            'inn.string' => 'ИНН должен быть строкой.',
+            'identifier.required' => 'Укажите ИНН или логин.',
+            'identifier.string' => 'ИНН или логин должен быть строкой.',
+            'identifier.max' => 'ИНН или логин не должен превышать :max символов.',
             'password.required' => 'Поле пароля обязательно для заполнения.',
             'password.string' => 'Пароль должен быть строкой.',
         ];

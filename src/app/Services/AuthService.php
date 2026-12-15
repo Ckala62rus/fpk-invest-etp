@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\Hash;
 class AuthService implements AuthServiceInterface
 {
     /**
-     * Аутентифицирует пользователя по ИНН и паролю.
+     * Аутентифицирует контрагента по ИНН или сотрудника по логину.
      *
-     * @param LoginDTO $dto Данные входа (ИНН и пароль)
+     * @param LoginDTO $dto Данные входа (идентификатор и пароль)
      * @return User Пользователь с активной учётной записью
      *
      * @throws AuthenticationException Если ИНН или пароль неверны
@@ -28,14 +28,17 @@ class AuthService implements AuthServiceInterface
     public function login(LoginDTO $dto): User
     {
         $user = User::query()
-            ->where('inn', $dto->inn)
+            ->where(function ($query) use ($dto): void {
+                $query->where('inn', $dto->identifier)
+                    ->orWhere('login', $dto->identifier);
+            })
             ->first();
 
         $passwordToCheck = $dto->password ?? '';
         $passwordOk = $user !== null && Hash::check($passwordToCheck, $user->password);
 
         if (!$passwordOk) {
-            throw new AuthenticationException('Неверный ИНН или пароль');
+            throw new AuthenticationException('Неверный ИНН (логин) или пароль');
         }
 
         if ($user->status !== UserStatus::Active) {

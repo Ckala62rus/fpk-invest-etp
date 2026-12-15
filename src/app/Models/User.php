@@ -23,7 +23,9 @@ use Spatie\Permission\Traits\HasRoles;
  * Пользователь ЭТП.
  *
  * @property int $id Идентификатор
- * @property string $inn ИНН, логин при входе
+ * @property string|null $inn ИНН контрагента
+ * @property string|null $login Логин внутреннего сотрудника
+ * @property string $account_type Тип учётной записи: counterparty или employee
  * @property string $email Основной email
  * @property UserStatus $status Статус учётной записи
  * @property \Illuminate\Support\Carbon|null $blocked_until Период блокировки до
@@ -37,6 +39,8 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable([
     'inn',
+    'login',
+    'account_type',
     'email',
     'password',
     'status',

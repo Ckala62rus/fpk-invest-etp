@@ -10,14 +10,14 @@ namespace App\DTOs;
 readonly class LoginDTO
 {
     public function __construct(
-        public string  $inn,
+        public string  $identifier,
         public ?string $password = null,
     ) {}
 
     public static function fromArray(array $data): self
     {
         return new self(
-            inn: $data['inn'] ?? '',
+            identifier: $data['identifier'] ?? $data['inn'] ?? '',
             password: $data['password'] ?? null,
         );
     }
@@ -25,7 +25,7 @@ readonly class LoginDTO
     public function toArray(): array
     {
         return [
-            'inn' => $this->inn,
+            'identifier' => $this->identifier,
             'password' => $this->password,
         ];
     }

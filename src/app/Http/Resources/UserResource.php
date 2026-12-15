@@ -23,6 +23,8 @@ class UserResource extends JsonResource
         return [
             'id' => $this->id,
             'inn' => $this->inn,
+            'login' => $this->login,
+            'account_type' => $this->account_type,
             'email' => $this->email,
             'status' => $this->status->value,
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
@@ -35,6 +37,7 @@ class UserResource extends JsonResource
                 $this->admin_notes,
             ),
             'deleted_at' => $this->deleted_at?->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
             'roles' => $this->whenLoaded('roles', fn () => $this->getRoleNames()->values()),
             'profile' => $this->whenLoaded(
                 'profile',

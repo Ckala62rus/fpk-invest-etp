@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\CmsPageController as AdminCmsPageController;
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\CompanyGroupController;
 use App\Http\Controllers\Admin\EmailSendLogController;
+use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EvaluationSurveyTemplateController;
 use App\Http\Controllers\Admin\ExternalInviteController;
 use App\Http\Controllers\Admin\NotificationTemplateController;
@@ -230,7 +231,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->whereNumber('procedure');
     });
 
-    // Нужен, чтобы найти и отфильтровать пользователей в админке.
+    // Нужен, чтобы управлять внутренними сотрудниками ЭТП.
+    Route::get('/admin/employees', [EmployeeController::class, 'index'])
+        ->middleware('role:super_admin');
+    Route::post('/admin/employees', [EmployeeController::class, 'store'])
+        ->middleware('role:super_admin');
+    // Нужен, чтобы найти и отфильтровать контрагентов в админке.
     Route::get('/admin/users', [UserController::class, 'index'])
         ->middleware('role:super_admin|trade_admin|auditor');
     // Нужен, чтобы открыть карточку одного пользователя в модалке (профиль, заметки).
