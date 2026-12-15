@@ -32,7 +32,7 @@ class ProcedureDocumentTest extends TestCase
     }
 
     /**
-     * trade_admin загружает документ в свой черновик.
+     * trade_admin загружает документ в чужой черновик.
      *
      * @return void
      */
@@ -43,7 +43,7 @@ class ProcedureDocumentTest extends TestCase
         $admin->assignRole('trade_admin');
 
         $procedure = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
             'status' => ProcedureStatus::Draft,
         ]);
 

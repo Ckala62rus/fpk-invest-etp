@@ -177,11 +177,11 @@ class AdmissionDecisionTest extends TestCase
     }
 
     /**
-     * trade_admin чужой процедуры — 403.
+     * trade_admin принимает решение по чужой процедуре.
      *
      * @return void
      */
-    public function test_trade_admin_cannot_decide_foreign_procedure(): void
+    public function test_trade_admin_can_decide_foreign_procedure(): void
     {
         /** @var User&Authenticatable $owner */
         $owner = User::factory()->create();
@@ -203,10 +203,10 @@ class AdmissionDecisionTest extends TestCase
                 '/api/admin/procedures/'.$procedure->id.'/proposals/'.$proposal->id.'/admission-decision',
                 [
                     'decision' => AdmissionDecisionEnum::Admit->value,
-                    'reason' => 'Чужая процедура.',
                 ],
             )
-            ->assertForbidden();
+            ->assertCreated()
+            ->assertJsonPath('data.decided_by', $other->id);
     }
 
     /**

@@ -44,7 +44,7 @@ class CancelBidTest extends TestCase
 
         $procedure = Procedure::factory()->auction()->create([
             'status' => ProcedureStatus::InProgress,
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
         ]);
 
         $procedure->auctionSetting()->create([

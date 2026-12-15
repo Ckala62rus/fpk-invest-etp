@@ -65,7 +65,11 @@ class AuctionLifecycleTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('trade_admin');
 
-        $procedure = $this->createPendingAuction($admin);
+        /** @var User $owner */
+        $owner = User::factory()->create();
+        $owner->assignRole('trade_admin');
+
+        $procedure = $this->createPendingAuction($owner);
 
         $this->actingAs($admin)
             ->postJson('/api/admin/procedures/'.$procedure->id.'/auction/start')

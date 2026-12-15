@@ -66,7 +66,7 @@ class ProposalMessageTest extends TestCase
         $admin->assignRole('trade_admin');
 
         $procedure = Procedure::factory()->accepting()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
         ]);
 
         $proposal = Proposal::factory()->submitted()->create([

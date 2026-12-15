@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 /**
  * Управление жизненным циклом торгов аукциона (фаза 8.2).
  *
- * start / pause / resume / finish — только super_admin и ответственный trade_admin.
+ * start / pause / resume / finish — только super_admin и trade_admin.
  */
 class AuctionLifecycleController extends ApiController
 {
@@ -140,7 +140,7 @@ class AuctionLifecycleController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 

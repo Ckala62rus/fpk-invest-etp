@@ -52,7 +52,7 @@ class ProcedureExtraConditionTest extends TestCase
     }
 
     /**
-     * trade_admin синхронизирует значения условий у черновика.
+     * trade_admin синхронизирует значения условий у чужого черновика.
      *
      * @return void
      */
@@ -69,7 +69,7 @@ class ProcedureExtraConditionTest extends TestCase
         ]);
 
         $procedure = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
             'status' => ProcedureStatus::Draft,
         ]);
 

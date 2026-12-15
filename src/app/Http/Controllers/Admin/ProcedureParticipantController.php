@@ -184,7 +184,7 @@ class ProcedureParticipantController extends ApiController
     }
 
     /**
-     * trade_admin без super_admin — только свои ТЗП.
+     * super_admin, trade_admin и auditor имеют доступ ко всем ТЗП.
      *
      * @param Procedure $procedure Целевая ТЗП
      * @return void
@@ -204,7 +204,7 @@ class ProcedureParticipantController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 

@@ -21,12 +21,7 @@ class ProposalMessageNotificationService
 
         $procedure = $proposal->procedure;
         $adminIds = User::query()
-            ->where(function ($query) use ($procedure): void {
-                $query->role(['super_admin', 'auditor']);
-                if ($procedure->responsible_user_id !== null) {
-                    $query->orWhere('id', $procedure->responsible_user_id);
-                }
-            })
+            ->role(['super_admin', 'trade_admin', 'auditor'])
             ->where('status', 'active')
             ->pluck('id');
 
@@ -57,7 +52,7 @@ class ProposalMessageNotificationService
         if ($user->hasRole('super_admin') || $user->hasRole('auditor')) {
             return;
         }
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
         throw new AccessDeniedHttpException('Недостаточно прав для просмотра переписки.');

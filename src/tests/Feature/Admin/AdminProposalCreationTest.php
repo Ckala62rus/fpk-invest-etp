@@ -56,7 +56,7 @@ class AdminProposalCreationTest extends TestCase
         ]);
     }
 
-    public function test_trade_admin_cannot_create_proposal_for_foreign_procedure(): void
+    public function test_trade_admin_can_create_proposal_for_foreign_procedure(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -66,8 +66,13 @@ class AdminProposalCreationTest extends TestCase
         $participant = User::factory()->create();
         $participant->assignRole('participant');
 
+        /** @var User $owner */
+        $owner = User::factory()->create();
+        $owner->assignRole('trade_admin');
+
         $procedure = Procedure::factory()->accepting()->create([
             'type' => ProcedureType::RequestForProposal,
+            'responsible_user_id' => $owner->id,
             'ends_at' => now()->addDay(),
         ]);
 
@@ -76,6 +81,7 @@ class AdminProposalCreationTest extends TestCase
                 'participant_id' => $participant->id,
                 'contract_form_agreed' => true,
             ])
-            ->assertForbidden();
+            ->assertCreated()
+            ->assertJsonPath('data.user_id', $participant->id);
     }
 }

@@ -44,7 +44,7 @@ class ProposalVisibilityService
             return true;
         }
 
-        // Админ / аудитор / ответственный trade_admin — полное КП до дедлайна
+        // Администраторы и аудиторы видят полное КП до дедлайна.
         return $this->canAccessAsAdmin($user, $proposal);
     }
 
@@ -81,10 +81,7 @@ class ProposalVisibilityService
             return true;
         }
 
-        if (
-            $user->hasRole('trade_admin')
-            && (int) $proposal->procedure?->responsible_user_id === (int) $user->id
-        ) {
+        if ($user->hasRole('trade_admin')) {
             return true;
         }
 

@@ -43,7 +43,7 @@ class AuctionSettingTest extends TestCase
     /**
      * @return void
      */
-    public function test_trade_admin_can_read_and_update_own_auction_settings(): void
+    public function test_trade_admin_can_read_and_update_foreign_auction_settings(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -51,7 +51,7 @@ class AuctionSettingTest extends TestCase
 
         $procedure = Procedure::factory()->auction()->create([
             'status' => ProcedureStatus::Draft,
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
         ]);
 
         // При create auction через factory настройки могут отсутствовать — создаём через Action create defaults path

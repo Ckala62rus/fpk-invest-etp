@@ -59,7 +59,7 @@ class AdminProposalCreationController extends ApiController
             return;
         }
 
-        if ($actor->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $actor->id) {
+        if ($actor->hasRole('trade_admin')) {
             return;
         }
 

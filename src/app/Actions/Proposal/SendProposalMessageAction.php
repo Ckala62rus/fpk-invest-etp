@@ -109,11 +109,7 @@ class SendProposalMessageAction
         bool $requestClarification,
     ): void {
         $isOwner = (int) $proposal->user_id === (int) $sender->id;
-        $isAdmin = $sender->hasRole('super_admin')
-            || (
-                $sender->hasRole('trade_admin')
-                && (int) $proposal->procedure->responsible_user_id === (int) $sender->id
-            );
+        $isAdmin = $sender->hasAnyRole(['super_admin', 'trade_admin']);
 
         if (! $isOwner && ! $isAdmin) {
             throw new DomainException(

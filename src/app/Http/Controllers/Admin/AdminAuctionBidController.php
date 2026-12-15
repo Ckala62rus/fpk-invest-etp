@@ -59,7 +59,7 @@ class AdminAuctionBidController extends ApiController
     }
 
     /**
-     * super_admin и auditor — все процедуры; trade_admin — только свои.
+     * super_admin, trade_admin и auditor имеют доступ ко всем процедурам.
      *
      * @param Procedure $procedure Целевая ТЗП
      * @return void
@@ -79,7 +79,7 @@ class AdminAuctionBidController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 

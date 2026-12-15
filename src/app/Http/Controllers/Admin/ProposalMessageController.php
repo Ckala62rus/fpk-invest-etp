@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * Админская переписка и запрос уточнения по КП.
  *
- * Фаза 6.4: super_admin | trade_admin (свои ТЗП) | auditor (чтение).
+ * Фаза 6.4: super_admin | trade_admin | auditor (чтение).
  */
 class ProposalMessageController extends ApiController
 {
@@ -115,7 +115,7 @@ class ProposalMessageController extends ApiController
     }
 
     /**
-     * Чтение: super_admin, auditor, ответственный trade_admin.
+     * Чтение: super_admin, trade_admin, auditor.
      *
      * @param Procedure $procedure ТЗП
      * @return void
@@ -135,7 +135,7 @@ class ProposalMessageController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 
@@ -143,7 +143,7 @@ class ProposalMessageController extends ApiController
     }
 
     /**
-     * Запись: super_admin или ответственный trade_admin (не auditor).
+     * Запись: super_admin или trade_admin (не auditor).
      *
      * @param Procedure $procedure ТЗП
      * @return void
@@ -163,7 +163,7 @@ class ProposalMessageController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 

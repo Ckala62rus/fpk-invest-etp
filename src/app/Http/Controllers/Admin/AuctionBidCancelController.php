@@ -86,7 +86,7 @@ class AuctionBidCancelController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 

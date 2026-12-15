@@ -45,7 +45,7 @@ class ProcedureParticipantTest extends TestCase
         $participant->assignRole('participant');
 
         $procedure = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
             'visibility' => ProcedureVisibility::Closed,
         ]);
 

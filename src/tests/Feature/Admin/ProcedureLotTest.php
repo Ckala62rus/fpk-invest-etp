@@ -30,7 +30,7 @@ class ProcedureLotTest extends TestCase
     }
 
     /**
-     * trade_admin создаёт лот у своего черновика.
+     * trade_admin создаёт лот у чужого черновика.
      *
      * @return void
      */
@@ -41,7 +41,7 @@ class ProcedureLotTest extends TestCase
         $admin->assignRole('trade_admin');
 
         $procedure = Procedure::factory()->auction()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
             'status' => ProcedureStatus::Draft,
             'published_at' => null,
         ]);

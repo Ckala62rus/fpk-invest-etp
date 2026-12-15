@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * API настроек электронного аукциона (фаза 8.1).
  *
  * GET — просмотр; PUT — обновление до старта торгов.
- * Доступ: super_admin|trade_admin (свои)|auditor (только чтение).
+ * Доступ: super_admin|trade_admin; auditor — только чтение.
  */
 class AuctionSettingController extends ApiController
 {
@@ -101,7 +101,7 @@ class AuctionSettingController extends ApiController
     }
 
     /**
-     * Чтение: super_admin, auditor, trade_admin (свои).
+     * Чтение: super_admin, trade_admin, auditor.
      *
      * @param Procedure $procedure Целевая ТЗП
      * @return void
@@ -121,7 +121,7 @@ class AuctionSettingController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 
@@ -129,7 +129,7 @@ class AuctionSettingController extends ApiController
     }
 
     /**
-     * Запись: super_admin или ответственный trade_admin (auditor — только чтение).
+     * Запись: super_admin или trade_admin (auditor — только чтение).
      *
      * @param Procedure $procedure Целевая ТЗП
      * @return void
@@ -149,7 +149,7 @@ class AuctionSettingController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 

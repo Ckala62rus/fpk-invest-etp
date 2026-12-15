@@ -81,12 +81,16 @@ class AuctionPresenceTest extends TestCase
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
-        $admin->assignRole('super_admin');
+        $admin->assignRole('trade_admin');
+
+        /** @var User $owner */
+        $owner = User::factory()->create();
+        $owner->assignRole('trade_admin');
 
         $procedure = Procedure::factory()->auction()->create([
             'status' => ProcedureStatus::InProgress,
             'visibility' => ProcedureVisibility::Closed,
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => $owner->id,
         ]);
 
         /** @var User&Authenticatable $onlineUser */

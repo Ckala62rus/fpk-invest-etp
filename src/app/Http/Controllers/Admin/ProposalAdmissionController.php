@@ -19,7 +19,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Решение о допуске / недопуске коммерческого предложения (КП).
  *
  * Фаза 6.3: только super_admin | trade_admin (auditor — только чтение других endpoint’ов).
- * trade_admin — только свои процедуры (responsible_user_id).
  */
 class ProposalAdmissionController extends ApiController
 {
@@ -67,7 +66,7 @@ class ProposalAdmissionController extends ApiController
     }
 
     /**
-     * Запись по процедуре: super_admin или ответственный trade_admin.
+     * Запись по процедуре: super_admin или trade_admin.
      *
      * @param Procedure $procedure Целевая ТЗП
      * @return void
@@ -87,7 +86,7 @@ class ProposalAdmissionController extends ApiController
             return;
         }
 
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasRole('trade_admin')) {
             return;
         }
 

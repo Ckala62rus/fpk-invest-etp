@@ -175,13 +175,13 @@ class AuctionBroadcastTest extends TestCase
     /**
      * @return void
      */
-    public function test_admin_can_join_presence_auction_channel(): void
+    public function test_trade_admin_can_join_foreign_presence_auction_channel(): void
     {
         [$procedure] = $this->makeOpenInProgressAuction();
 
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create(['inn' => '7700000000']);
-        $admin->assignRole('super_admin');
+        $admin->assignRole('trade_admin');
 
         $this->actingAs($admin)
             ->postJson('/api/broadcasting/auth', [

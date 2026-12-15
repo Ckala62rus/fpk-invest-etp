@@ -32,7 +32,7 @@ class ProcedureCustomFieldTest extends TestCase
     }
 
     /**
-     * trade_admin добавляет поле select с options.
+     * trade_admin добавляет поле select в чужую процедуру.
      *
      * @return void
      */
@@ -43,7 +43,7 @@ class ProcedureCustomFieldTest extends TestCase
         $admin->assignRole('trade_admin');
 
         $procedure = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
             'status' => ProcedureStatus::Draft,
         ]);
 
@@ -79,7 +79,7 @@ class ProcedureCustomFieldTest extends TestCase
         $admin->assignRole('trade_admin');
 
         $procedure = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
         ]);
 
         $this->actingAs($admin)

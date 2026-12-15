@@ -76,7 +76,7 @@ class ProcedureChangeLogTest extends TestCase
         $admin->assignRole('trade_admin');
 
         $procedure = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => User::factory()->create()->id,
         ]);
 
         ProcedureChangeLog::query()->create([

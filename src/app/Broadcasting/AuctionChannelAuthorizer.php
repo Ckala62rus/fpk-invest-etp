@@ -75,8 +75,7 @@ class AuctionChannelAuthorizer
             return true;
         }
 
-        return $user->hasRole('trade_admin')
-            && (int) $procedure->responsible_user_id === (int) $user->id;
+        return $user->hasRole('trade_admin');
     }
 
     /**
