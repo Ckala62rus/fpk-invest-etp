@@ -46,7 +46,7 @@ class LoginTest extends TestCase
         $this->withSanctumCsrf()
             ->postJson('/api/auth/login', ['inn' => $user->inn, 'password' => 'incorrect'])
             ->assertUnauthorized()
-            ->assertJsonPath('message', 'Неверный ИНН или пароль');
+            ->assertJsonPath('message', 'Неверный ИНН (логин) или пароль');
     }
 
     /**
