@@ -75,12 +75,14 @@ class SubmitProposalAction
             }
 
             activity('proposal')
-                ->causedBy($dto->participant)
+                ->causedBy($dto->createdBy ?? $dto->participant)
                 ->performedOn($proposal)
                 ->event('submitted')
                 ->withProperties([
                     'procedure_id' => $dto->procedure->id,
                     'procedure_number' => $dto->procedure->number,
+                    'participant_id' => $dto->participant->id,
+                    'created_on_behalf_of' => $dto->createdBy !== null,
                 ])
                 ->log('Подано коммерческое предложение');
 

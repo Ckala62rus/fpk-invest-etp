@@ -16,6 +16,7 @@ readonly class SubmitProposalDTO
      * @param User $participant Участник, подающий заявку
      * @param bool $contractFormAgreed Согласие с формой договора
      * @param array<int, array{procedure_custom_field_id: int, value: string|null}> $fieldValues Значения полей участника
+     * @param User|null $createdBy Сотрудник, создавший КП от имени участника
      * @return void
      */
     public function __construct(
@@ -23,6 +24,7 @@ readonly class SubmitProposalDTO
         public User $participant,
         public bool $contractFormAgreed,
         public array $fieldValues,
+        public ?User $createdBy = null,
     ) {
     }
 
@@ -32,12 +34,14 @@ readonly class SubmitProposalDTO
      * @param Procedure $procedure Процедура из route model binding
      * @param User $participant Авторизованный участник
      * @param SubmitProposalRequest $request Валидированное тело запроса
+     * @param User|null $createdBy Сотрудник, создающий КП от имени участника
      * @return self
      */
     public static function fromRequest(
         Procedure $procedure,
         User $participant,
         SubmitProposalRequest $request,
+        ?User $createdBy = null,
     ): self {
         /** @var array<int, array{procedure_custom_field_id: int|string, value?: string|null}> $rawValues */
         $rawValues = $request->validated('field_values') ?? [];
@@ -57,6 +61,7 @@ readonly class SubmitProposalDTO
             participant: $participant,
             contractFormAgreed: (bool) $request->validated('contract_form_agreed'),
             fieldValues: $fieldValues,
+            createdBy: $createdBy,
         );
     }
 }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminAuctionBidController;
 use App\Http\Controllers\Admin\AdminAuctionPresenceController;
 use App\Http\Controllers\Admin\AdminProposalController;
+use App\Http\Controllers\Admin\AdminProposalCreationController;
 use App\Http\Controllers\Admin\AdminProposalDocumentController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ActivityLogExportController;
@@ -505,6 +506,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->whereNumber('procedure')
         ->whereNumber('proposal');
 
+    // Нужен, чтобы сотрудник создал КП от имени выбранного контрагента.
+    Route::post('/admin/procedures/{procedure}/proposals', [AdminProposalCreationController::class, 'store'])
+        ->middleware('role:super_admin|trade_admin')
+        ->whereNumber('procedure');
     // Нужен, чтобы показать список КП (маскирование до ends_at).
     Route::get('/admin/procedures/{procedure}/proposals', [AdminProposalController::class, 'index'])
         ->middleware('role:super_admin|trade_admin|auditor')
