@@ -31,7 +31,7 @@ class StoreAdmissionDecisionRequest extends FormRequest
     {
         return [
             'decision' => ['required', 'string', Rule::in(array_column(AdmissionDecision::cases(), 'value'))],
-            'reason' => ['nullable', 'string', 'required_if:decision,reject', 'min:3', 'max:5000'],
+            'reason' => ['nullable', 'string', 'max:5000'],
             'clarification_deadline' => ['sometimes', 'nullable', 'date', 'after:now'],
         ];
     }
@@ -46,9 +46,7 @@ class StoreAdmissionDecisionRequest extends FormRequest
         return [
             'decision.required' => 'Укажите решение: допуск или недопуск.',
             'decision.in' => 'Решение указано неверно (допустимы admit или reject).',
-            'reason.required' => 'Укажите причину решения о допуске или недопуске.',
-            'reason.string' => 'Причина должна быть строкой.',
-            'reason.min' => 'Причина должна содержать не менее :min символов.',
+            'reason.string' => 'Комментарий должен быть строкой.',
             'reason.max' => 'Причина не должна превышать :max символов.',
             'clarification_deadline.date' => 'Срок уточнения указан неверно.',
             'clarification_deadline.after' => 'Срок уточнения должен быть в будущем.',

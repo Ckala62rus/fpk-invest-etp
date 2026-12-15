@@ -19,7 +19,7 @@ readonly class AdmissionDecisionDTO
      * @param Proposal $proposal Заявка участника
      * @param User $decidedBy Администратор, принимающий решение
      * @param AdmissionDecisionEnum $decision admit или reject
-     * @param string $reason Причина решения (обязательна по ТЗ)
+     * @param string|null $reason Необязательный комментарий к решению
      * @param Carbon|null $clarificationDeadline Срок уточнения КП (опционально)
      * @return void
      */
@@ -28,7 +28,7 @@ readonly class AdmissionDecisionDTO
         public Proposal $proposal,
         public User $decidedBy,
         public AdmissionDecisionEnum $decision,
-        public string $reason,
+        public ?string $reason,
         public ?Carbon $clarificationDeadline = null,
     ) {
     }
@@ -55,7 +55,7 @@ readonly class AdmissionDecisionDTO
             proposal: $proposal,
             decidedBy: $decidedBy,
             decision: AdmissionDecisionEnum::from((string) $request->validated('decision')),
-            reason: (string) $request->validated('reason'),
+            reason: $request->validated('reason'),
             clarificationDeadline: is_string($deadline) && $deadline !== ''
                 ? Carbon::parse($deadline)
                 : null,

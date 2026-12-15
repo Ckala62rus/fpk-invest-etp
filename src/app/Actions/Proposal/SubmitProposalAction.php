@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Подаёт коммерческое предложение (КП) участником по запросу предложений.
  *
- * Фаза 6.1: создаёт заявку со статусом submitted, сохраняет значения полей участника.
+ * Заявки до окончания срока автоматически допускаются; поздние ожидают решения сотрудника.
  */
 class SubmitProposalAction
 {
@@ -53,10 +53,13 @@ class SubmitProposalAction
         $proposal = DB::transaction(function () use ($dto, $normalizedValues): Proposal {
             $now = now();
 
+            $isOnTime = $dto->procedure->ends_at !== null
+                && $dto->procedure->ends_at->greaterThanOrEqualTo($now);
+
             $proposal = Proposal::query()->create([
                 'procedure_id' => $dto->procedure->id,
                 'user_id' => $dto->participant->id,
-                'status' => ProposalStatus::Submitted,
+                'status' => $isOnTime ? ProposalStatus::Admitted : ProposalStatus::Submitted,
                 'submitted_at' => $now,
                 'contract_form_agreed_at' => $dto->contractFormAgreed ? $now : null,
                 'version' => 1,
@@ -123,13 +126,6 @@ class SubmitProposalAction
         if ($dto->procedure->status !== ProcedureStatus::Accepting) {
             throw new DomainException(
                 message: 'Приём коммерческих предложений сейчас закрыт.',
-                statusCode: 422,
-            );
-        }
-
-        if ($dto->procedure->ends_at === null || $dto->procedure->ends_at->isPast()) {
-            throw new DomainException(
-                message: 'Срок приёма коммерческих предложений истёк.',
                 statusCode: 422,
             );
         }

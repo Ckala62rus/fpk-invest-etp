@@ -75,11 +75,11 @@ class AdmissionDecisionTest extends TestCase
     }
 
     /**
-     * Недопуск без причины — 422.
+     * Недопуск без комментария обновляет статус заявки.
      *
      * @return void
      */
-    public function test_reject_requires_reason(): void
+    public function test_can_reject_proposal_without_reason(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -97,8 +97,15 @@ class AdmissionDecisionTest extends TestCase
                     'decision' => AdmissionDecisionEnum::Reject->value,
                 ],
             )
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['reason']);
+            ->assertCreated()
+            ->assertJsonPath('message', 'Заявка отклонена.');
+
+        $this->assertSame(ProposalStatus::Rejected, $proposal->fresh()->status);
+        $this->assertDatabaseHas('admission_decisions', [
+            'proposal_id' => $proposal->id,
+            'decision' => AdmissionDecisionEnum::Reject->value,
+            'reason' => null,
+        ]);
     }
 
     /**

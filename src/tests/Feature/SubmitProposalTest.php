@@ -38,7 +38,7 @@ class SubmitProposalTest extends TestCase
     }
 
     /**
-     * Успешная подача КП до дедлайна с обязательными полями.
+     * Подача КП до дедлайна автоматически допускает участника.
      *
      * @return void
      */
@@ -76,14 +76,15 @@ class SubmitProposalTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('message', 'Коммерческое предложение подано.')
-            ->assertJsonPath('data.status', ProposalStatus::Submitted->value)
+            ->assertJsonPath('data.status', ProposalStatus::Admitted->value)
             ->assertJsonPath('data.field_values.0.value', '125000.50');
 
         $this->assertDatabaseHas('proposals', [
             'procedure_id' => $procedure->id,
             'user_id' => $participant->id,
-            'status' => ProposalStatus::Submitted->value,
+            'status' => ProposalStatus::Admitted->value,
         ]);
+        $this->assertDatabaseCount('admission_decisions', 0);
 
         $this->assertDatabaseHas('proposal_field_values', [
             'procedure_custom_field_id' => $priceField->id,
@@ -92,11 +93,11 @@ class SubmitProposalTest extends TestCase
     }
 
     /**
-     * После ends_at подать КП нельзя.
+     * КП после окончания срока принимается и ожидает решения сотрудника.
      *
      * @return void
      */
-    public function test_cannot_submit_after_deadline(): void
+    public function test_participant_can_submit_proposal_after_deadline_for_manual_decision(): void
     {
         /** @var User&Authenticatable $participant */
         $participant = User::factory()->create();
@@ -111,8 +112,15 @@ class SubmitProposalTest extends TestCase
             ->postJson('/api/procedures/'.$procedure->id.'/proposals', [
                 'contract_form_agreed' => true,
             ])
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'Срок приёма коммерческих предложений истёк.');
+            ->assertCreated()
+            ->assertJsonPath('data.status', ProposalStatus::Submitted->value);
+
+        $this->assertDatabaseHas('proposals', [
+            'procedure_id' => $procedure->id,
+            'user_id' => $participant->id,
+            'status' => ProposalStatus::Submitted->value,
+        ]);
+        $this->assertDatabaseCount('admission_decisions', 0);
     }
 
     /**
