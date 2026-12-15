@@ -7,6 +7,7 @@ use App\Exceptions\DomainException;
 use App\Models\Proposal;
 use App\Models\ProposalMessage;
 use App\Models\User;
+use App\Services\ProposalMessageNotificationService;
 use App\Support\Workdays;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,10 @@ use Illuminate\Support\Facades\DB;
  */
 class SendProposalMessageAction
 {
+    public function __construct(private readonly ProposalMessageNotificationService $notificationService)
+    {
+    }
+
     /**
      * Создаёт сообщение; при запросе уточнения меняет статус заявки.
      *
@@ -82,6 +87,7 @@ class SendProposalMessageAction
                 'message' => $message,
                 'attachments' => $attachments,
             ]);
+            $this->notificationService->createRecipients($record, $proposal, $sender);
 
             return $record->fresh(['sender:id,inn,email']) ?? $record;
         });

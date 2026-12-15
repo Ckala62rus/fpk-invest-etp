@@ -55,6 +55,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ProposalDocumentController;
 use App\Http\Controllers\ProposalMessageController;
+use App\Http\Controllers\ProposalMessageNotificationController;
 use App\Http\Controllers\PublicApi\SiteLogoPublicController;
 use App\Http\Controllers\PublicApi\CmsPageController as PublicCmsPageController;
 use App\Http\Controllers\PublicApi\ProcedureController as PublicProcedureController;
@@ -201,6 +202,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         // Нужен, чтобы написать уточнение или ответить администратору по КП.
         Route::post('/proposals/{proposal}/messages', [ProposalMessageController::class, 'store'])
             ->whereNumber('proposal');
+        // Нужен, чтобы при открытии переписки убрать непрочитанные сообщения из колокольчика.
+        Route::patch('/proposals/{proposal}/messages/read', [ProposalMessageNotificationController::class, 'markParticipantRead'])
+            ->whereNumber('proposal');
+
         // Нужен, чтобы участник посмотрел своё КП.
         Route::get('/proposals/{proposal}', [ProposalController::class, 'show'])
             ->whereNumber('proposal');
@@ -526,6 +531,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->middleware('role:super_admin|trade_admin')
         ->whereNumber('procedure')
         ->whereNumber('proposal');
+    // Нужен, чтобы при открытии админской переписки убрать непрочитанные сообщения из колокольчика.
+    Route::patch('/admin/procedures/{procedure}/proposals/{proposal}/messages/read', [ProposalMessageNotificationController::class, 'markAdminRead'])
+        ->middleware('role:super_admin|trade_admin|auditor')
+        ->whereNumber('procedure')
+        ->whereNumber('proposal');
+
     Route::middleware('role:super_admin')->group(function (): void {
         // Нужен, чтобы прочитать глобальные сроки (правка документации, продление КП).
         Route::get('/admin/settings', [SettingController::class, 'index']);
@@ -643,6 +654,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->whereNumber('reportTemplate');
     });
 
+    // Нужен, чтобы показать непрочитанные сообщения в колокольчике участника и админки.
+    Route::get('/proposal-message-notifications', [ProposalMessageNotificationController::class, 'index']);
+    // Нужен, чтобы убрать все доступные пользователю уведомления из колокольчика.
+    Route::patch('/proposal-message-notifications/read-all', [ProposalMessageNotificationController::class, 'dismissAll']);
+    // Нужен, чтобы убрать одно уведомление из колокольчика.
+    Route::patch('/proposal-message-notifications/{notification}/read', [ProposalMessageNotificationController::class, 'dismiss'])
+        ->whereNumber('notification');
     // Нужен, чтобы показать подписки на категории и группы компаний.
     Route::get('/subscriptions', [SubscriptionController::class, 'show']);
     // Нужен, чтобы сохранить подписки для писем о новых ТЗП.

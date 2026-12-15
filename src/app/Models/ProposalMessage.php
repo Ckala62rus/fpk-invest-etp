@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Сообщение переписки по уточнению заявки.
@@ -57,5 +58,13 @@ class ProposalMessage extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    /**
+     * Адресаты, для которых нужно показать непрочитанное сообщение.
+     */
+    public function recipients(): HasMany
+    {
+        return $this->hasMany(ProposalMessageRecipient::class);
     }
 }
