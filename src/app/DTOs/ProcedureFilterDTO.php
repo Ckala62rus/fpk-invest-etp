@@ -16,7 +16,7 @@ readonly class ProcedureFilterDTO
      * @param string|null $visibility Открытость
      * @param int|null $companyId Заказчик
      * @param int|null $classifierCategoryId Категория классификатора
-     * @param int|null $responsibleUserId Ответственный (для trade_admin — свои ТЗП)
+     * @param int|null $responsibleUserId Ответственный
      * @param string|null $trashed without|with|only
      * @param int $perPage Размер страницы
      * @return void
@@ -38,17 +38,13 @@ readonly class ProcedureFilterDTO
      * Собирает DTO из валидированного admin-запроса.
      *
      * @param ListProceduresRequest $request Запрос с фильтрами
-     * @param int|null $forceResponsibleUserId Принудительный фильтр ответственного (trade_admin)
      * @return self
      */
-    public static function fromRequest(
-        ListProceduresRequest $request,
-        ?int $forceResponsibleUserId = null,
-    ): self {
+    public static function fromRequest(ListProceduresRequest $request): self
+    {
         $companyId = $request->validated('company_id');
         $categoryId = $request->validated('classifier_category_id');
-        $responsibleId = $forceResponsibleUserId
-            ?? $request->validated('responsible_user_id');
+        $responsibleId = $request->validated('responsible_user_id');
 
         return new self(
             search: $request->validated('search'),

@@ -142,11 +142,11 @@ class ProcedureDraftTest extends TestCase
     }
 
     /**
-     * trade_admin видит только свои процедуры в списке.
+     * trade_admin видит все процедуры в списке.
      *
      * @return void
      */
-    public function test_trade_admin_lists_only_own_procedures(): void
+    public function test_trade_admin_lists_all_procedures(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -157,31 +157,42 @@ class ProcedureDraftTest extends TestCase
         $other->assignRole('trade_admin');
 
         $own = Procedure::factory()->create(['responsible_user_id' => $admin->id]);
-        Procedure::factory()->create(['responsible_user_id' => $other->id]);
+        $foreign = Procedure::factory()->create(['responsible_user_id' => $other->id]);
 
         $this->actingAs($admin)
             ->getJson('/api/admin/procedures')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $own->id);
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['id' => $own->id])
+            ->assertJsonFragment(['id' => $foreign->id]);
     }
 
     /**
-     * trade_admin не может открыть чужую процедуру.
+     * trade_admin может открыть и изменить чужую процедуру.
      *
      * @return void
      */
-    public function test_trade_admin_cannot_view_foreign_procedure(): void
+    public function test_trade_admin_can_view_and_update_foreign_procedure(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
         $admin->assignRole('trade_admin');
 
-        $foreign = Procedure::factory()->create();
+        $foreign = Procedure::factory()->create([
+            'status' => ProcedureStatus::Draft,
+        ]);
 
         $this->actingAs($admin)
             ->getJson('/api/admin/procedures/'.$foreign->id)
-            ->assertForbidden();
+            ->assertOk()
+            ->assertJsonPath('data.id', $foreign->id);
+
+        $this->actingAs($admin)
+            ->putJson('/api/admin/procedures/'.$foreign->id, [
+                'title' => 'Новое название чужой процедуры',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Новое название чужой процедуры');
     }
 
     /**

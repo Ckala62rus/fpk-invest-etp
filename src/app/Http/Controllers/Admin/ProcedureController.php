@@ -26,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * Фазы 5.1 / 5.7 / 5.8: черновики, публикация, soft delete и restore.
  * Роли: super_admin | trade_admin (запись); auditor — чтение.
- * trade_admin работает только со своими процедурами (responsible_user_id).
+ * trade_admin может работать со всеми процедурами.
  * Удаление/восстановление — только super_admin (по матрице permissions).
  */
 class ProcedureController extends ApiController
@@ -94,15 +94,8 @@ class ProcedureController extends ApiController
      */
     public function index(ListProceduresRequest $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
-
-        $forceResponsible = $user->hasRole('trade_admin') && ! $user->hasRole('super_admin')
-            ? $user->id
-            : null;
-
         $paginator = $this->procedures->paginateAdmin(
-            ProcedureFilterDTO::fromRequest($request, $forceResponsible),
+            ProcedureFilterDTO::fromRequest($request),
         );
 
         $paginator->through(
@@ -261,7 +254,7 @@ class ProcedureController extends ApiController
     }
 
     /**
-     * trade_admin без super_admin может работать только со своими ТЗП.
+     * Проверяет доступ к ТЗП для административных ролей.
      *
      * @param Procedure $procedure Целевая процедура
      * @return void
@@ -277,11 +270,7 @@ class ProcedureController extends ApiController
             throw new AccessDeniedHttpException('Требуется аутентификация.');
         }
 
-        if ($user->hasRole('super_admin') || $user->hasRole('auditor')) {
-            return;
-        }
-
-        if ($user->hasRole('trade_admin') && (int) $procedure->responsible_user_id === (int) $user->id) {
+        if ($user->hasAnyRole(['super_admin', 'trade_admin', 'auditor'])) {
             return;
         }
 

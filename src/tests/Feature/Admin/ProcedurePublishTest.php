@@ -37,11 +37,11 @@ class ProcedurePublishTest extends TestCase
     }
 
     /**
-     * Публикация КП: draft → accepting + Job в очередь.
+     * trade_admin публикует чужой черновик КП: draft → accepting + Job в очередь.
      *
      * @return void
      */
-    public function test_can_publish_rfp_draft(): void
+    public function test_trade_admin_can_publish_foreign_rfp_draft(): void
     {
         Queue::fake();
 
@@ -49,8 +49,12 @@ class ProcedurePublishTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('trade_admin');
 
+        /** @var User&Authenticatable $owner */
+        $owner = User::factory()->create();
+        $owner->assignRole('trade_admin');
+
         $procedure = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
+            'responsible_user_id' => $owner->id,
             'type' => ProcedureType::RequestForProposal,
             'status' => ProcedureStatus::Draft,
             'ends_at' => now()->addDays(7),
