@@ -144,6 +144,25 @@ class ProcedureDraftTest extends TestCase
     }
 
     /**
+     * Телефон заказчика должен соответствовать российской маске.
+     *
+     * @return void
+     */
+    public function test_customer_contact_phone_must_match_russian_mask(): void
+    {
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+
+        $this->actingAs($admin)
+            ->postJson('/api/admin/procedures', $this->validPayload([
+                'customer_contact_phone' => '+7 (999) 123-45-678',
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['customer_contact_phone']);
+    }
+
+    /**
      * trade_admin видит все процедуры в списке.
      *
      * @return void
