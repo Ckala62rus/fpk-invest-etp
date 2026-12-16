@@ -40,28 +40,92 @@ class AuctionSessionService
      */
     public function start(Procedure $procedure, User $actor): Procedure
     {
-        $this->assertAuction($procedure);
+        $started = $this->transitionToStarted($procedure, $actor, false);
 
-        if ($procedure->status !== ProcedureStatus::AuctionPending) {
+        if ($started === null) {
             throw new DomainException(
                 message: 'Запустить торги можно только из статуса «ожидает аукциона».',
                 statusCode: 422,
             );
         }
 
-        $settings = $this->requireSettings($procedure);
+        return $started;
+    }
 
-        if ($procedure->lots()->count() < 1) {
-            throw new DomainException(
-                message: 'Нельзя запустить аукцион без лотов.',
-                statusCode: 422,
-            );
-        }
+    /**
+     * Запускает аукцион по расписанию, если его время начала уже наступило.
+     *
+     * Повторный запуск и конкурирующий ручной старт являются безопасными no-op.
+     *
+     * @param Procedure $procedure Процедура-аукцион
+     * @return Procedure|null Запущенная процедура или null, если запуск больше не применим
+     */
+    public function startScheduled(Procedure $procedure): ?Procedure
+    {
+        return $this->transitionToStarted($procedure, null, true);
+    }
 
-        $started = DB::transaction(function () use ($procedure, $actor, $settings): Procedure {
-            $procedure->update([
+    /**
+     * Выполняет защищённый блокировкой переход auction_pending → in_progress.
+     *
+     * @param Procedure $procedure Процедура-аукцион
+     * @param User|null $actor Администратор при ручном запуске
+     * @param bool $scheduled Признак запуска планировщиком
+     * @return Procedure|null
+     *
+     * @throws DomainException
+     */
+    private function transitionToStarted(Procedure $procedure, ?User $actor, bool $scheduled): ?Procedure
+    {
+        $started = DB::transaction(function () use ($procedure, $actor, $scheduled): ?Procedure {
+            $locked = Procedure::query()
+                ->lockForUpdate()
+                ->find($procedure->id);
+
+            if ($locked === null || $locked->type !== ProcedureType::Auction
+                || $locked->status !== ProcedureStatus::AuctionPending) {
+                if ($scheduled) {
+                    return null;
+                }
+
+                if ($locked !== null) {
+                    $this->assertAuction($locked);
+                }
+
+                throw new DomainException(
+                    message: 'Запустить торги можно только из статуса «ожидает аукциона».',
+                    statusCode: 422,
+                );
+            }
+
+            if ($scheduled && ($locked->starts_at === null || $locked->starts_at->isFuture())) {
+                return null;
+            }
+
+            if ($locked->ends_at !== null && $locked->ends_at->lte(now())) {
+                if ($scheduled) {
+                    return null;
+                }
+
+                throw new DomainException(
+                    message: 'Нельзя запустить аукцион после истечения срока.',
+                    statusCode: 422,
+                );
+            }
+
+            $settings = $locked->auctionSetting()->lockForUpdate()->first();
+            $this->requireSettings($locked->setRelation('auctionSetting', $settings));
+
+            if (! $locked->lots()->exists()) {
+                throw new DomainException(
+                    message: 'Нельзя запустить аукцион без лотов.',
+                    statusCode: 422,
+                );
+            }
+
+            $locked->update([
                 'status' => ProcedureStatus::InProgress,
-                'starts_at' => $procedure->starts_at ?? now(),
+                'starts_at' => $locked->starts_at ?? now(),
             ]);
 
             $settings->update([
@@ -69,16 +133,20 @@ class AuctionSessionService
                 'paused_at' => null,
             ]);
 
-            activity('procedure')
-                ->causedBy($actor)
-                ->performedOn($procedure)
-                ->event('auction_started')
-                ->log('Аукцион запущен');
+            $activity = activity('procedure')->performedOn($locked)->event('auction_started');
 
-            return $procedure->fresh(['auctionSetting', 'lots']) ?? $procedure;
+            if ($actor !== null) {
+                $activity->causedBy($actor);
+            }
+
+            $activity->log('Аукцион запущен');
+
+            return $locked->fresh(['auctionSetting', 'lots']) ?? $locked;
         });
 
-        event(AuctionStateChanged::fromProcedure($started, 'start'));
+        if ($started !== null) {
+            event(AuctionStateChanged::fromProcedure($started, 'start'));
+        }
 
         return $started;
     }
