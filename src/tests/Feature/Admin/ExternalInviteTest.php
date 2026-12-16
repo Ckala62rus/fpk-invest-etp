@@ -11,7 +11,9 @@ use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -69,6 +71,57 @@ class ExternalInviteTest extends TestCase
         $this->assertDatabaseHas('external_invite_batches', [
             'procedure_id' => $procedure->id,
         ]);
+    }
+
+    /**
+     * Файлы с компьютера сохраняются как вложения рассылки.
+     *
+     * @return void
+     */
+    public function test_trade_admin_can_attach_files_to_external_invites(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+        $procedure = Procedure::factory()->accepting()->create();
+
+        $this->actingAs($admin)
+            ->post('/api/admin/procedures/'.$procedure->id.'/external-invites', [
+                'emails' => ['new@test.test'],
+                'attachments' => [UploadedFile::fake()->create('invite.pdf', 100, 'application/pdf')],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.attachments.0.name', 'invite.pdf');
+
+        $batch = ExternalInviteBatch::query()->latest('id')->firstOrFail();
+        Storage::disk('local')->assertExists($batch->attachments[0]['path']);
+        $this->assertSame('invite.pdf', $batch->attachments[0]['name']);
+    }
+
+    /**
+     * Недопустимый формат вложения отклоняется до запуска рассылки.
+     *
+     * @return void
+     */
+    public function test_external_invite_rejects_invalid_attachment_type(): void
+    {
+        Queue::fake();
+
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+        $procedure = Procedure::factory()->accepting()->create();
+
+        $this->actingAs($admin)
+            ->post('/api/admin/procedures/'.$procedure->id.'/external-invites', [
+                'emails' => ['new@test.test'],
+                'attachments' => [UploadedFile::fake()->image('invite.png')],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['attachments.0']);
     }
 
     /**

@@ -26,6 +26,8 @@ class StoreExternalInviteRequest extends FormRequest
         return [
             'emails' => ['required', 'array', 'min:1', 'max:500'],
             'emails.*' => ['required', 'email', 'max:255'],
+            'attachments' => ['sometimes', 'array', 'max:5'],
+            'attachments.*' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip', 'max:5120'],
         ];
     }
 
@@ -42,6 +44,11 @@ class StoreExternalInviteRequest extends FormRequest
             'emails.*.required' => 'Email не может быть пустым.',
             'emails.*.email' => 'Email указан неверно.',
             'emails.*.max' => 'Email не должен превышать :max символов.',
+            'attachments.array' => 'Список вложений должен быть массивом.',
+            'attachments.max' => 'К приглашению можно приложить не более :max файлов.',
+            'attachments.*.file' => 'Вложение должно быть файлом.',
+            'attachments.*.mimes' => 'Можно приложить PDF, Word (doc, docx), Excel (xls, xlsx) или ZIP.',
+            'attachments.*.max' => 'Размер одного вложения не должен превышать 5 МБ.',
         ];
     }
 }

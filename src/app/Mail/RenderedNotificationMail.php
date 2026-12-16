@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -19,11 +20,13 @@ class RenderedNotificationMail extends Mailable
     /**
      * @param string $subjectLine Тема письма
      * @param string $bodyHtml HTML-тело
+     * @param list<array{path: string, name: string, mime: string}> $attachments Вложения с private-диска
      * @return void
      */
     public function __construct(
         public string $subjectLine,
         public string $bodyHtml,
+        public array $attachments = [],
     ) {
     }
 
@@ -44,6 +47,19 @@ class RenderedNotificationMail extends Mailable
     {
         return new Content(
             htmlString: $this->bodyHtml,
+        );
+    }
+
+    /**
+     * @return list<Attachment>
+     */
+    public function attachments(): array
+    {
+        return array_map(
+            fn (array $attachment): Attachment => Attachment::fromStorageDisk('local', $attachment['path'])
+                ->as($attachment['name'])
+                ->withMime($attachment['mime']),
+            $this->attachments,
         );
     }
 }

@@ -8,6 +8,8 @@ use App\Support\NotificationTemplateCode;
 use App\Support\ProcedureNotificationPayload;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /**
  * Отправка внешних приглашений на процедуру (фаза 6.8 / 7.3).
@@ -40,15 +42,27 @@ class SendExternalInvitesJob implements ShouldQueue
         }
 
         $data = ProcedureNotificationPayload::forProcedure($batch->procedure);
+        $attachments = $batch->attachments ?? [];
+
+        foreach ($attachments as $attachment) {
+            if (! isset($attachment['path']) || ! Storage::disk('local')->exists($attachment['path'])) {
+                throw new RuntimeException('Файл вложения внешнего приглашения не найден.');
+            }
+        }
+
+        $allSent = true;
 
         foreach ($batch->emails as $email) {
-            $mailService->send(
+            $allSent = $mailService->send(
                 NotificationTemplateCode::ExternalProcedureInvite,
                 $email,
                 $data,
-            );
+                attachments: $attachments,
+            ) && $allSent;
         }
 
-        $batch->update(['sent_at' => now()]);
+        if ($allSent) {
+            $batch->update(['sent_at' => now()]);
+        }
     }
 }

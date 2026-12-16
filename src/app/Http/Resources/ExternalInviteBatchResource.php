@@ -23,6 +23,10 @@ class ExternalInviteBatchResource extends JsonResource
             'procedure_id' => $this->procedure_id,
             'emails' => $this->emails,
             'duplicates_skipped' => $this->duplicates_skipped,
+            'attachments' => collect($this->attachments ?? [])->map(fn (array $attachment) => [
+                'name' => $attachment['name'],
+                'size' => $attachment['size'],
+            ])->values(),
             'created_by' => $this->created_by,
             'sent_at' => $this->sent_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),

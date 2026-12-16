@@ -39,8 +39,10 @@ class ExternalInviteController extends ApiController
 
         /** @var list<string> $emails */
         $emails = $request->validated('emails');
+        /** @var list<\Illuminate\Http\UploadedFile> $attachments */
+        $attachments = $request->file('attachments', []);
 
-        $batch = $action->execute($procedure, $emails, $admin);
+        $batch = $action->execute($procedure, $emails, $attachments, $admin);
 
         return $this->created(
             new ExternalInviteBatchResource($batch),

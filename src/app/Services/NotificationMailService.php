@@ -32,6 +32,7 @@ class NotificationMailService
      * @param string $recipientEmail Email получателя
      * @param array<string, mixed> $data Данные для плейсхолдеров
      * @param User|null $recipientUser Пользователь-получатель
+     * @param list<array{path: string, name: string, mime: string}> $attachments Вложения письма
      * @return bool Успешная отправка
      */
     public function send(
@@ -39,6 +40,7 @@ class NotificationMailService
         string $recipientEmail,
         array $data,
         ?User $recipientUser = null,
+        array $attachments = [],
     ): bool {
         $template = NotificationTemplate::query()
             ->where('code', $templateCode)
@@ -67,7 +69,7 @@ class NotificationMailService
         ]);
 
         try {
-            Mail::to($recipientEmail)->send(new RenderedNotificationMail($subject, $body));
+            Mail::to($recipientEmail)->send(new RenderedNotificationMail($subject, $body, $attachments));
 
             $log->update([
                 'status' => EmailSendStatus::Sent,

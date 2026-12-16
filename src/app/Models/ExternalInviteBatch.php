@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $procedure_id Процедура
  * @property array $emails Список email для приглашения
  * @property array|null $duplicates_skipped Дубликаты, не отправленные
+ * @property array|null $attachments Снимок файлов, приложенных к письму
  * @property int $created_by Кто инициировал рассылку
  * @property \Illuminate\Support\Carbon|null $sent_at Дата отправки
  * @property \Illuminate\Support\Carbon|null $created_at Дата создания
@@ -23,6 +24,7 @@ class ExternalInviteBatch extends Model
         'procedure_id',
         'emails',
         'duplicates_skipped',
+        'attachments',
         'created_by',
         'sent_at',
     ];
@@ -37,6 +39,7 @@ class ExternalInviteBatch extends Model
         return [
             'emails' => 'array',
             'duplicates_skipped' => 'array',
+            'attachments' => 'array',
             'sent_at' => 'datetime',
         ];
     }
