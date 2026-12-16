@@ -31,8 +31,18 @@ class CloseProcedureAction
             );
         }
 
-        if ($procedure->type->value === 'auction' && $procedure->status === ProcedureStatus::InProgress) {
-            return $this->auctionSessions->finish($procedure, $closer);
+        if ($procedure->type->value === 'auction') {
+            if ($procedure->status === ProcedureStatus::Completed
+                || ($procedure->ends_at !== null && $procedure->ends_at->lte(now()))) {
+                throw new DomainException(
+                    message: 'Нельзя закрыть аукцион: срок проведения истёк или аукцион уже завершён.',
+                    statusCode: 422,
+                );
+            }
+
+            if ($procedure->status === ProcedureStatus::InProgress) {
+                return $this->auctionSessions->finish($procedure, $closer);
+            }
         }
 
         return DB::transaction(function () use ($procedure, $closer): Procedure {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\ProcedureStatus;
 use App\Enums\ProcedureType;
 use App\Models\Procedure;
 use Illuminate\Http\Request;
@@ -87,7 +88,11 @@ class ProcedureResource extends JsonResource
                 'can_edit_core' => $request->user()?->hasAnyRole(['super_admin', 'trade_admin'])
                     && ! $this->isManuallyClosed(),
                 'can_manually_close' => $request->user()?->hasAnyRole(['super_admin', 'trade_admin'])
-                    && ! $this->isManuallyClosed(),
+                    && ! $this->isManuallyClosed()
+                    && ! ($this->type === ProcedureType::Auction && (
+                        $this->status === ProcedureStatus::Completed
+                        || ($this->ends_at !== null && $this->ends_at->lte(now()))
+                    )),
                 'can_manage_documents' => $request->user()?->hasAnyRole(['super_admin', 'trade_admin'])
                     && ! $this->isManuallyClosed(),
             ],

@@ -298,6 +298,30 @@ class ProcedureDraftTest extends TestCase
     }
 
     /**
+     * Просроченный или завершённый аукцион нельзя закрыть вручную.
+     */
+    public function test_expired_auction_cannot_be_manually_closed(): void
+    {
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+        $procedure = Procedure::factory()->auction()->create([
+            'status' => ProcedureStatus::InProgress,
+            'ends_at' => now()->subMinute(),
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson('/api/admin/procedures/'.$procedure->id)
+            ->assertOk()
+            ->assertJsonPath('data.capabilities.can_manually_close', false);
+
+        $this->actingAs($admin)
+            ->postJson('/api/admin/procedures/'.$procedure->id.'/close')
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Нельзя закрыть аукцион: срок проведения истёк или аукцион уже завершён.');
+    }
+
+    /**
      * auditor может читать список, но не создавать.
      */
     public function test_auditor_can_list_but_not_create(): void
