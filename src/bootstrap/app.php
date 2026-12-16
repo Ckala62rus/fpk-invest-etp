@@ -45,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->job(new \App\Jobs\SendAuctionRemindersJob)->everyFifteenMinutes();
         $schedule->job(new \App\Jobs\SendAuctionInviteScheduleJob)->hourly();
         $schedule->job(new \App\Jobs\FinishIdleAuctionsJob)->everyMinute();
+        $schedule->job(new \App\Jobs\FinishExpiredRfpsJob)->everyMinute();
         $schedule->job(new \App\Jobs\CreateEvaluationSurveysJob)->daily();
         $schedule->job(new \App\Jobs\SendEvaluationRemindersJob)->daily();
         $schedule->job(new \App\Jobs\PurgeOldProposalsJob)->daily();
