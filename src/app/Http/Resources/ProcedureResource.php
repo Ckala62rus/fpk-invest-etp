@@ -83,6 +83,29 @@ class ProcedureResource extends JsonResource
             'results_published' => $this->results_published,
             'storage_years' => $this->storage_years,
             'source_procedure_id' => $this->source_procedure_id,
+            'source_procedure' => $this->whenLoaded('sourceProcedure', function () {
+                if ($this->sourceProcedure === null) {
+                    return null;
+                }
+
+                return [
+                    'id' => $this->sourceProcedure->id,
+                    'number' => $this->sourceProcedure->number,
+                    'title' => $this->sourceProcedure->title,
+                ];
+            }),
+            'created_auctions' => $this->whenLoaded('childProcedures', function () {
+                return $this->childProcedures
+                    ->filter(fn ($procedure) => $procedure->type === ProcedureType::Auction)
+                    ->map(fn ($procedure) => [
+                        'id' => $procedure->id,
+                        'number' => $procedure->number,
+                        'title' => $procedure->title,
+                        'status' => $procedure->status?->value,
+                        'status_label' => $procedure->status?->label(),
+                    ])
+                    ->values();
+            }),
             'auction_setting' => $this->whenLoaded('auctionSetting', function () {
                 if ($this->auctionSetting === null) {
                     return null;

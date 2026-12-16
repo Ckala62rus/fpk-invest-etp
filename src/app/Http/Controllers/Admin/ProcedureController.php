@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\CreateAuctionFromRfpAction;
 use App\Actions\Admin\CreateProcedureAction;
 use App\Actions\Admin\DeleteProcedureAction;
 use App\Actions\Admin\PublishProcedureAction;
@@ -42,6 +43,11 @@ class ProcedureController extends ApiController
     private readonly CreateProcedureAction $createProcedure;
 
     /**
+     * @var CreateAuctionFromRfpAction
+     */
+    private readonly CreateAuctionFromRfpAction $createAuctionFromRfp;
+
+    /**
      * @var UpdateProcedureAction
      */
     private readonly UpdateProcedureAction $updateProcedure;
@@ -64,6 +70,7 @@ class ProcedureController extends ApiController
     /**
      * @param ProcedureRepositoryInterface $procedures Репозиторий
      * @param CreateProcedureAction $createProcedure Создание черновика
+     * @param CreateAuctionFromRfpAction $createAuctionFromRfp Преобразование завершённого КП в аукцион
      * @param UpdateProcedureAction $updateProcedure Обновление черновика
      * @param PublishProcedureAction $publishProcedure Публикация
      * @param DeleteProcedureAction $deleteProcedure Soft delete
@@ -73,6 +80,7 @@ class ProcedureController extends ApiController
     public function __construct(
         ProcedureRepositoryInterface $procedures,
         CreateProcedureAction $createProcedure,
+        CreateAuctionFromRfpAction $createAuctionFromRfp,
         UpdateProcedureAction $updateProcedure,
         PublishProcedureAction $publishProcedure,
         DeleteProcedureAction $deleteProcedure,
@@ -80,6 +88,7 @@ class ProcedureController extends ApiController
     ) {
         $this->procedures = $procedures;
         $this->createProcedure = $createProcedure;
+        $this->createAuctionFromRfp = $createAuctionFromRfp;
         $this->updateProcedure = $updateProcedure;
         $this->publishProcedure = $publishProcedure;
         $this->deleteProcedure = $deleteProcedure;
@@ -151,6 +160,28 @@ class ProcedureController extends ApiController
         return $this->created(
             new ProcedureResource($procedure),
             'Черновик процедуры создан.',
+        );
+    }
+
+    /**
+     * Создаёт черновик аукциона на основании завершённого запроса предложений.
+     *
+     * @param Procedure $procedure Исходный запрос предложений
+     * @return JsonResponse
+     *
+     * @throws AccessDeniedHttpException|DomainException
+     */
+    public function createAuctionFromRfp(Procedure $procedure): JsonResponse
+    {
+        $this->assertCanAccess($procedure);
+
+        /** @var User $author */
+        $author = request()->user();
+        $auction = $this->createAuctionFromRfp->execute($procedure, $author);
+
+        return $this->created(
+            new ProcedureResource($auction),
+            'Черновик аукциона создан по завершённому КП.',
         );
     }
 

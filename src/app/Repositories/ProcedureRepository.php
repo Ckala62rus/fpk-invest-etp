@@ -229,6 +229,8 @@ class ProcedureRepository implements ProcedureRepositoryInterface
                 'responsibleUser:id,inn,email',
                 'creator:id,inn,email',
                 'auctionSetting',
+                'sourceProcedure:id,number,title',
+                'childProcedures:id,number,title,type,status,source_procedure_id',
             ])
             ->find($id);
     }

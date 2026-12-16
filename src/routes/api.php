@@ -299,6 +299,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/admin/procedures/{procedure}', [AdminProcedureController::class, 'show'])
         ->middleware('role:super_admin|trade_admin|auditor')
         ->whereNumber('procedure');
+    // Нужен, чтобы создать черновик аукциона по завершённому запросу предложений.
+    Route::post('/admin/procedures/{procedure}/create-auction', [AdminProcedureController::class, 'createAuctionFromRfp'])
+        ->middleware('role:super_admin|trade_admin')
+        ->whereNumber('procedure');
     // Нужен, чтобы править черновик ТЗП.
     Route::put('/admin/procedures/{procedure}', [AdminProcedureController::class, 'update'])
         ->middleware('role:super_admin|trade_admin')
