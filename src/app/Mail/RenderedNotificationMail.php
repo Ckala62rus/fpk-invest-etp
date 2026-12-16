@@ -20,13 +20,13 @@ class RenderedNotificationMail extends Mailable
     /**
      * @param string $subjectLine Тема письма
      * @param string $bodyHtml HTML-тело
-     * @param list<array{path: string, name: string, mime: string}> $attachments Вложения с private-диска
+     * @param list<array{path: string, name: string, mime: string}> $inviteAttachments Вложения с private-диска
      * @return void
      */
     public function __construct(
         public string $subjectLine,
         public string $bodyHtml,
-        public array $attachments = [],
+        public array $inviteAttachments = [],
     ) {
     }
 
@@ -59,7 +59,7 @@ class RenderedNotificationMail extends Mailable
             fn (array $attachment): Attachment => Attachment::fromStorageDisk('local', $attachment['path'])
                 ->as($attachment['name'])
                 ->withMime($attachment['mime']),
-            $this->attachments,
+            $this->inviteAttachments,
         );
     }
 }
