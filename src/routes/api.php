@@ -303,8 +303,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/admin/procedures/{procedure}/create-auction', [AdminProcedureController::class, 'createAuctionFromRfp'])
         ->middleware('role:super_admin|trade_admin')
         ->whereNumber('procedure');
-    // Нужен, чтобы править черновик ТЗП.
+    // Нужен, чтобы править основные поля ТЗП до ручного закрытия.
     Route::put('/admin/procedures/{procedure}', [AdminProcedureController::class, 'update'])
+        ->middleware('role:super_admin|trade_admin')
+        ->whereNumber('procedure');
+    // Нужен, чтобы необратимо закрыть процедуру вручную.
+    Route::post('/admin/procedures/{procedure}/close', [AdminProcedureController::class, 'close'])
         ->middleware('role:super_admin|trade_admin')
         ->whereNumber('procedure');
     // Нужен, чтобы опубликовать ТЗП (письма и приглашения).

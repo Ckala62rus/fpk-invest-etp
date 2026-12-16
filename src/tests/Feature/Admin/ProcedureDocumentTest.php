@@ -94,11 +94,11 @@ class ProcedureDocumentTest extends TestCase
     }
 
     /**
-     * У опубликованной процедуры документы менять нельзя.
+     * У опубликованной процедуры документы можно менять до ручного закрытия.
      *
      * @return void
      */
-    public function test_cannot_upload_to_published_procedure(): void
+    public function test_can_upload_to_published_procedure_before_manual_close(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -110,6 +110,6 @@ class ProcedureDocumentTest extends TestCase
             ->postJson('/api/admin/procedures/'.$procedure->id.'/documents', [
                 'document' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'),
             ])
-            ->assertStatus(422);
+            ->assertCreated();
     }
 }

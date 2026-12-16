@@ -25,6 +25,7 @@ class FinishExpiredRfpsJob implements ShouldQueue
         Procedure::query()
             ->where('type', ProcedureType::RequestForProposal)
             ->where('status', ProcedureStatus::Accepting)
+            ->whereNull('manual_closed_at')
             ->whereNotNull('ends_at')
             ->where('ends_at', '<=', now())
             ->update([

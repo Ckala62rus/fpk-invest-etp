@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\CloseProcedureAction;
 use App\Actions\Admin\CreateAuctionFromRfpAction;
 use App\Actions\Admin\CreateProcedureAction;
 use App\Actions\Admin\DeleteProcedureAction;
@@ -32,53 +33,35 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class ProcedureController extends ApiController
 {
-    /**
-     * @var ProcedureRepositoryInterface
-     */
     private readonly ProcedureRepositoryInterface $procedures;
 
-    /**
-     * @var CreateProcedureAction
-     */
+    private readonly CloseProcedureAction $closeProcedure;
+
     private readonly CreateProcedureAction $createProcedure;
 
-    /**
-     * @var CreateAuctionFromRfpAction
-     */
     private readonly CreateAuctionFromRfpAction $createAuctionFromRfp;
 
-    /**
-     * @var UpdateProcedureAction
-     */
     private readonly UpdateProcedureAction $updateProcedure;
 
-    /**
-     * @var PublishProcedureAction
-     */
     private readonly PublishProcedureAction $publishProcedure;
 
-    /**
-     * @var DeleteProcedureAction
-     */
     private readonly DeleteProcedureAction $deleteProcedure;
 
-    /**
-     * @var RestoreProcedureAction
-     */
     private readonly RestoreProcedureAction $restoreProcedure;
 
     /**
-     * @param ProcedureRepositoryInterface $procedures Репозиторий
-     * @param CreateProcedureAction $createProcedure Создание черновика
-     * @param CreateAuctionFromRfpAction $createAuctionFromRfp Преобразование завершённого КП в аукцион
-     * @param UpdateProcedureAction $updateProcedure Обновление черновика
-     * @param PublishProcedureAction $publishProcedure Публикация
-     * @param DeleteProcedureAction $deleteProcedure Soft delete
-     * @param RestoreProcedureAction $restoreProcedure Восстановление
+     * @param  ProcedureRepositoryInterface  $procedures  Репозиторий
+     * @param  CreateProcedureAction  $createProcedure  Создание черновика
+     * @param  CreateAuctionFromRfpAction  $createAuctionFromRfp  Преобразование завершённого КП в аукцион
+     * @param  UpdateProcedureAction  $updateProcedure  Обновление основных полей
+     * @param  PublishProcedureAction  $publishProcedure  Публикация
+     * @param  DeleteProcedureAction  $deleteProcedure  Soft delete
+     * @param  RestoreProcedureAction  $restoreProcedure  Восстановление
      * @return void
      */
     public function __construct(
         ProcedureRepositoryInterface $procedures,
+        CloseProcedureAction $closeProcedure,
         CreateProcedureAction $createProcedure,
         CreateAuctionFromRfpAction $createAuctionFromRfp,
         UpdateProcedureAction $updateProcedure,
@@ -87,6 +70,7 @@ class ProcedureController extends ApiController
         RestoreProcedureAction $restoreProcedure,
     ) {
         $this->procedures = $procedures;
+        $this->closeProcedure = $closeProcedure;
         $this->createProcedure = $createProcedure;
         $this->createAuctionFromRfp = $createAuctionFromRfp;
         $this->updateProcedure = $updateProcedure;
@@ -98,8 +82,7 @@ class ProcedureController extends ApiController
     /**
      * Постраничный список ТЗП в админке.
      *
-     * @param ListProceduresRequest $request Фильтры
-     * @return JsonResponse
+     * @param  ListProceduresRequest  $request  Фильтры
      */
     public function index(ListProceduresRequest $request): JsonResponse
     {
@@ -117,8 +100,7 @@ class ProcedureController extends ApiController
     /**
      * Карточка ТЗП для администратора.
      *
-     * @param int $procedure ID процедуры
-     * @return JsonResponse
+     * @param  int  $procedure  ID процедуры
      *
      * @throws NotFoundHttpException|AccessDeniedHttpException
      */
@@ -141,8 +123,7 @@ class ProcedureController extends ApiController
     /**
      * Создаёт черновик ТЗП (КП или аукцион).
      *
-     * @param StoreProcedureRequest $request Валидированные данные
-     * @return JsonResponse
+     * @param  StoreProcedureRequest  $request  Валидированные данные
      */
     public function store(StoreProcedureRequest $request): JsonResponse
     {
@@ -166,8 +147,7 @@ class ProcedureController extends ApiController
     /**
      * Создаёт черновик аукциона на основании завершённого запроса предложений.
      *
-     * @param Procedure $procedure Исходный запрос предложений
-     * @return JsonResponse
+     * @param  Procedure  $procedure  Исходный запрос предложений
      *
      * @throws AccessDeniedHttpException|DomainException
      */
@@ -186,11 +166,10 @@ class ProcedureController extends ApiController
     }
 
     /**
-     * Обновляет черновик ТЗП (с записью в change log).
+     * Обновляет основные поля ТЗП (с записью в change log).
      *
-     * @param UpdateProcedureRequest $request Валидированные поля
-     * @param Procedure $procedure Целевая процедура
-     * @return JsonResponse
+     * @param  UpdateProcedureRequest  $request  Валидированные поля
+     * @param  Procedure  $procedure  Целевая процедура
      *
      * @throws AccessDeniedHttpException|DomainException
      */
@@ -210,10 +189,30 @@ class ProcedureController extends ApiController
     }
 
     /**
+     * Необратимо закрывает процедуру вручную.
+     *
+     * @param  Procedure  $procedure  Целевая процедура
+     *
+     * @throws AccessDeniedHttpException|DomainException
+     */
+    public function close(Procedure $procedure): JsonResponse
+    {
+        $this->assertCanManage($procedure);
+
+        /** @var User $closer */
+        $closer = request()->user();
+        $closed = $this->closeProcedure->execute($procedure, $closer);
+
+        return $this->success(
+            new ProcedureResource($closed),
+            'Процедура закрыта вручную.',
+        );
+    }
+
+    /**
      * Публикует черновик ТЗП и запускает рассылку.
      *
-     * @param Procedure $procedure Черновик
-     * @return JsonResponse
+     * @param  Procedure  $procedure  Черновик
      *
      * @throws AccessDeniedHttpException|DomainException
      */
@@ -235,8 +234,7 @@ class ProcedureController extends ApiController
     /**
      * Мягко удаляет процедуру (папка «удалённые»).
      *
-     * @param Procedure $procedure Целевая ТЗП
-     * @return JsonResponse
+     * @param  Procedure  $procedure  Целевая ТЗП
      *
      * @throws AccessDeniedHttpException|DomainException
      */
@@ -258,8 +256,7 @@ class ProcedureController extends ApiController
     /**
      * Восстанавливает процедуру из удалённых.
      *
-     * @param int $procedure ID (в т.ч. soft-deleted)
-     * @return JsonResponse
+     * @param  int  $procedure  ID (в т.ч. soft-deleted)
      *
      * @throws NotFoundHttpException|AccessDeniedHttpException|DomainException
      */
@@ -287,8 +284,7 @@ class ProcedureController extends ApiController
     /**
      * Проверяет доступ к ТЗП для административных ролей.
      *
-     * @param Procedure $procedure Целевая процедура
-     * @return void
+     * @param  Procedure  $procedure  Целевая процедура
      *
      * @throws AccessDeniedHttpException
      */
@@ -309,10 +305,26 @@ class ProcedureController extends ApiController
     }
 
     /**
+     * Проверяет право вручную закрывать процедуру.
+     *
+     * @param  Procedure  $procedure  Целевая процедура
+     *
+     * @throws AccessDeniedHttpException
+     */
+    private function assertCanManage(Procedure $procedure): void
+    {
+        /** @var User|null $user */
+        $user = request()->user();
+
+        if ($user === null || ! $user->hasAnyRole(['super_admin', 'trade_admin'])) {
+            throw new AccessDeniedHttpException('Закрывать процедуры могут только super_admin и trade_admin.');
+        }
+    }
+
+    /**
      * Удаление/восстановление — только super_admin (матрица RBAC).
      *
-     * @param Procedure $procedure Целевая процедура
-     * @return void
+     * @param  Procedure  $procedure  Целевая процедура
      *
      * @throws AccessDeniedHttpException
      */

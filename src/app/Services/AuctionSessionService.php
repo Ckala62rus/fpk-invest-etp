@@ -189,6 +189,8 @@ class AuctionSessionService
             $procedure->update([
                 'status' => ProcedureStatus::Completed,
                 'completed_at' => now(),
+                'manual_closed_at' => now(),
+                'manual_closed_by' => $actor->id,
             ]);
 
             $settings->update([

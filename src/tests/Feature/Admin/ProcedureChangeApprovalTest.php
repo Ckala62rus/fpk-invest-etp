@@ -65,11 +65,11 @@ class ProcedureChangeApprovalTest extends TestCase
     }
 
     /**
-     * Менее чем за 2 дня до ends_at загрузка запрещена.
+     * Документы можно загрузить даже незадолго до срока, пока сбор не закрыт вручную.
      *
      * @return void
      */
-    public function test_cannot_upload_documents_too_close_to_deadline(): void
+    public function test_can_upload_documents_too_close_to_deadline(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
@@ -83,11 +83,7 @@ class ProcedureChangeApprovalTest extends TestCase
             ->postJson('/api/admin/procedures/'.$procedure->id.'/documents', [
                 'document' => UploadedFile::fake()->create('late.pdf', 10, 'application/pdf'),
             ])
-            ->assertStatus(422)
-            ->assertJsonPath(
-                'message',
-                'Редактирование документации запрещено менее чем за 2 дн. до окончания приёма.',
-            );
+            ->assertCreated();
     }
 
     /**

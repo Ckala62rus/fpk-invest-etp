@@ -119,7 +119,7 @@ class ProcedureDocumentController extends ApiController
     public function destroy(Procedure $procedure, int $document): JsonResponse
     {
         $this->assertCanAccess($procedure);
-        $this->assertDraft($procedure);
+        $this->assertEditable($procedure);
 
         $model = $this->findDocumentOrFail($procedure, $document);
         $model->delete();
@@ -151,18 +151,15 @@ class ProcedureDocumentController extends ApiController
     }
 
     /**
-     * Загрузку/удаление документов разрешаем только у черновика.
-     *
-     * @param Procedure $procedure Целевая ТЗП
-     * @return void
+     * Документацию можно менять на любом этапе до ручного закрытия.
      *
      * @throws DomainException
      */
-    private function assertDraft(Procedure $procedure): void
+    private function assertEditable(Procedure $procedure): void
     {
-        if ($procedure->status !== ProcedureStatus::Draft) {
+        if ($procedure->isManuallyClosed()) {
             throw new DomainException(
-                message: 'Документы можно менять только у черновика процедуры.',
+                message: 'Процедура закрыта вручную и недоступна для редактирования документации.',
                 statusCode: 422,
             );
         }

@@ -4,7 +4,6 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\ProcedureStatus;
 use App\Enums\ProcedureType;
-use App\Enums\ProcedureVisibility;
 use App\Models\ClassifierCategory;
 use App\Models\Company;
 use App\Models\Procedure;
@@ -23,8 +22,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * Подготавливает роли RBAC.
-     *
-     * @return void
      */
     protected function setUp(): void
     {
@@ -34,8 +31,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * Гость не может создавать процедуры.
-     *
-     * @return void
      */
     public function test_guest_cannot_create_procedure(): void
     {
@@ -44,8 +39,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * Участник получает 403.
-     *
-     * @return void
      */
     public function test_participant_cannot_create_procedure(): void
     {
@@ -60,8 +53,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * trade_admin создаёт черновик КП (запроса предложений).
-     *
-     * @return void
      */
     public function test_trade_admin_can_create_rfp_draft(): void
     {
@@ -95,8 +86,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * trade_admin создаёт черновик аукциона с настройками по умолчанию.
-     *
-     * @return void
      */
     public function test_trade_admin_can_create_auction_draft_with_settings(): void
     {
@@ -128,8 +117,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * Валидация обязательных полей.
-     *
-     * @return void
      */
     public function test_create_requires_core_fields(): void
     {
@@ -145,8 +132,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * Телефон заказчика должен соответствовать российской маске.
-     *
-     * @return void
      */
     public function test_customer_contact_phone_must_match_russian_mask(): void
     {
@@ -164,8 +149,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * trade_admin видит все процедуры в списке.
-     *
-     * @return void
      */
     public function test_trade_admin_lists_all_procedures(): void
     {
@@ -190,8 +173,6 @@ class ProcedureDraftTest extends TestCase
 
     /**
      * trade_admin может открыть и изменить чужую процедуру.
-     *
-     * @return void
      */
     public function test_trade_admin_can_view_and_update_foreign_procedure(): void
     {
@@ -217,29 +198,13 @@ class ProcedureDraftTest extends TestCase
     }
 
     /**
-     * Обновление черновика; нельзя править опубликованную.
-     *
-     * @return void
+     * Основные поля можно менять на любом статусе до ручного закрытия, но тип — только у черновика.
      */
-    public function test_can_update_draft_but_not_published(): void
+    public function test_can_update_core_fields_before_manual_close_but_not_type_after_draft(): void
     {
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
-
-        $draft = Procedure::factory()->create([
-            'responsible_user_id' => $admin->id,
-            'status' => ProcedureStatus::Draft,
-        ]);
-
-        $this->actingAs($admin)
-            ->putJson('/api/admin/procedures/'.$draft->id, [
-                'title' => 'Новое название',
-                'visibility' => ProcedureVisibility::Closed->value,
-            ])
-            ->assertOk()
-            ->assertJsonPath('data.title', 'Новое название')
-            ->assertJsonPath('data.visibility', ProcedureVisibility::Closed->value);
 
         $published = Procedure::factory()->published()->create([
             'responsible_user_id' => $admin->id,
@@ -247,16 +212,93 @@ class ProcedureDraftTest extends TestCase
 
         $this->actingAs($admin)
             ->putJson('/api/admin/procedures/'.$published->id, [
-                'title' => 'Нельзя',
+                'title' => 'Обновлённая опубликованная процедура',
             ])
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'Редактировать можно только черновик процедуры.');
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Обновлённая опубликованная процедура');
+
+        $this->actingAs($admin)
+            ->putJson('/api/admin/procedures/'.$published->id, [
+                'type' => ProcedureType::Auction->value,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Тип процедуры можно менять только у черновика.');
+    }
+
+    /**
+     * super_admin и trade_admin могут необратимо закрыть процедуру; после этого правка запрещена.
+     */
+    public function test_manual_close_persists_actor_and_blocks_core_edits(): void
+    {
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+        $procedure = Procedure::factory()->accepting()->create();
+
+        $this->actingAs($admin)
+            ->postJson('/api/admin/procedures/'.$procedure->id.'/close')
+            ->assertOk()
+            ->assertJsonPath('data.status', ProcedureStatus::Completed->value)
+            ->assertJsonPath('data.manual_closed_by', $admin->id)
+            ->assertJsonPath('data.capabilities.can_edit_core', false)
+            ->assertJsonPath('data.capabilities.can_manually_close', false);
+
+        $this->assertDatabaseHas('procedures', [
+            'id' => $procedure->id,
+            'manual_closed_by' => $admin->id,
+        ]);
+        $this->assertNotNull($procedure->fresh()->manual_closed_at);
+
+        $this->actingAs($admin)
+            ->putJson('/api/admin/procedures/'.$procedure->id, ['title' => 'Недопустимое изменение'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Процедура закрыта вручную и недоступна для редактирования.');
+
+        $this->actingAs($admin)
+            ->postJson('/api/admin/procedures/'.$procedure->id.'/close')
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Процедура уже закрыта вручную.');
+    }
+
+    /**
+     * Автоматически завершённый КП можно снова открыть будущей датой окончания.
+     */
+    public function test_completed_rfp_reopens_when_end_date_is_moved_to_future(): void
+    {
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+        $procedure = Procedure::factory()->completed()->create([
+            'type' => ProcedureType::RequestForProposal,
+            'manual_closed_at' => null,
+            'manual_closed_by' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson('/api/admin/procedures/'.$procedure->id, ['ends_at' => now()->addDay()->toIso8601String()])
+            ->assertOk()
+            ->assertJsonPath('data.status', ProcedureStatus::Accepting->value)
+            ->assertJsonPath('data.completed_at', null);
+    }
+
+    /**
+     * Завершённый аукцион нельзя продлить будущей датой окончания.
+     */
+    public function test_completed_auction_rejects_future_end_date_extension(): void
+    {
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create();
+        $admin->assignRole('trade_admin');
+        $procedure = Procedure::factory()->auction()->completed()->create();
+
+        $this->actingAs($admin)
+            ->putJson('/api/admin/procedures/'.$procedure->id, ['ends_at' => now()->addDay()->toIso8601String()])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Нельзя продлить завершённый аукцион: изменение даты окончания на будущую недоступно.');
     }
 
     /**
      * auditor может читать список, но не создавать.
-     *
-     * @return void
      */
     public function test_auditor_can_list_but_not_create(): void
     {
@@ -278,7 +320,7 @@ class ProcedureDraftTest extends TestCase
     /**
      * Собирает валидный payload создания черновика.
      *
-     * @param array<string, mixed> $overrides Переопределения полей
+     * @param  array<string, mixed>  $overrides  Переопределения полей
      * @return array<string, mixed>
      */
     private function validPayload(array $overrides = []): array

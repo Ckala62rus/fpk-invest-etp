@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\ProcedureType;
+use App\Models\Procedure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,14 +12,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * В отличие от публичного — отдаёт контакты заказчика и служебные поля.
  *
- * @mixin \App\Models\Procedure
+ * @mixin Procedure
  */
 class ProcedureResource extends JsonResource
 {
     /**
      * Преобразует процедуру в JSON для админки.
      *
-     * @param Request $request Текущий HTTP-запрос
+     * @param  Request  $request  Текущий HTTP-запрос
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -80,6 +81,16 @@ class ProcedureResource extends JsonResource
             'ends_at' => $this->ends_at?->toIso8601String(),
             'published_at' => $this->published_at?->toIso8601String(),
             'completed_at' => $this->completed_at?->toIso8601String(),
+            'manual_closed_at' => $this->manual_closed_at?->toIso8601String(),
+            'manual_closed_by' => $this->manual_closed_by,
+            'capabilities' => [
+                'can_edit_core' => $request->user()?->hasAnyRole(['super_admin', 'trade_admin'])
+                    && ! $this->isManuallyClosed(),
+                'can_manually_close' => $request->user()?->hasAnyRole(['super_admin', 'trade_admin'])
+                    && ! $this->isManuallyClosed(),
+                'can_manage_documents' => $request->user()?->hasAnyRole(['super_admin', 'trade_admin'])
+                    && ! $this->isManuallyClosed(),
+            ],
             'results_published' => $this->results_published,
             'storage_years' => $this->storage_years,
             'source_procedure_id' => $this->source_procedure_id,

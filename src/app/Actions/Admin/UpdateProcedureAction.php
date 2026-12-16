@@ -13,32 +13,65 @@ use App\Models\AuctionSetting;
 use App\Models\Procedure;
 use App\Models\ProcedureChangeLog;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Обновляет черновик ТЗП и пишет запись в procedure_change_logs.
+ * Обновляет основные поля ТЗП и пишет запись в procedure_change_logs.
  *
- * Фаза 5.1 + 5.9: редактирование только draft; каждое изменение логируется.
+ * Основные поля доступны до ручного закрытия; тип меняется только у черновика.
  */
 class UpdateProcedureAction
 {
     /**
-     * Обновляет поля черновика процедуры.
+     * Обновляет основные поля процедуры.
      *
-     * @param Procedure $procedure Целевая процедура
-     * @param array<string, mixed> $data Валидированные поля (частичное обновление)
-     * @param User|null $editor Автор изменения (для change log)
+     * @param  Procedure  $procedure  Целевая процедура
+     * @param  array<string, mixed>  $data  Валидированные поля (частичное обновление)
+     * @param  User|null  $editor  Автор изменения (для change log)
      * @return Procedure Обновлённая процедура со связями
      *
-     * @throws DomainException Если процедура не в статусе draft
+     * @throws DomainException Если процедура закрыта вручную или нарушены правила изменения типа/срока
      */
     public function execute(Procedure $procedure, array $data, ?User $editor = null): Procedure
     {
-        if ($procedure->status !== ProcedureStatus::Draft) {
+        if ($procedure->isManuallyClosed()) {
             throw new DomainException(
-                message: 'Редактировать можно только черновик процедуры.',
+                message: 'Процедура закрыта вручную и недоступна для редактирования.',
                 statusCode: 422,
             );
+        }
+
+        if (array_key_exists('type', $data) && $procedure->status !== ProcedureStatus::Draft) {
+            throw new DomainException(
+                message: 'Тип процедуры можно менять только у черновика.',
+                statusCode: 422,
+            );
+        }
+
+        if (
+            $procedure->type === ProcedureType::Auction
+            && $procedure->status === ProcedureStatus::Completed
+            && array_key_exists('ends_at', $data)
+            && $data['ends_at'] !== null
+            && Carbon::parse($data['ends_at'])->isFuture()
+        ) {
+            throw new DomainException(
+                message: 'Нельзя продлить завершённый аукцион: изменение даты окончания на будущую недоступно.',
+                statusCode: 422,
+            );
+        }
+
+        if (
+            $procedure->type === ProcedureType::RequestForProposal
+            && $procedure->status === ProcedureStatus::Completed
+            && $procedure->manual_closed_at === null
+            && array_key_exists('ends_at', $data)
+            && $data['ends_at'] !== null
+            && Carbon::parse($data['ends_at'])->isFuture()
+        ) {
+            $data['status'] = ProcedureStatus::Accepting;
+            $data['completed_at'] = null;
         }
 
         return DB::transaction(function () use ($procedure, $data, $editor): Procedure {
@@ -58,7 +91,7 @@ class UpdateProcedureAction
                 ProcedureChangeLog::query()->create([
                     'procedure_id' => $procedure->id,
                     'changed_by' => $editor->id,
-                    'change_summary' => 'Обновление черновика процедуры',
+                    'change_summary' => 'Обновление процедуры',
                     'diff' => $diff,
                     'approval_status' => ApprovalStatus::Approved,
                     'approved_by' => $editor->id,
@@ -99,8 +132,8 @@ class UpdateProcedureAction
     /**
      * Строит diff только по реально изменившимся полям.
      *
-     * @param array<string, mixed> $before Значения до update
-     * @param array<string, mixed> $after Значения после update
+     * @param  array<string, mixed>  $before  Значения до update
+     * @param  array<string, mixed>  $after  Значения после update
      * @return array<string, array{old: mixed, new: mixed}>
      */
     private function buildDiff(array $before, array $after): array

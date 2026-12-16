@@ -9,7 +9,6 @@ use App\Models\Procedure;
 use App\Models\ProcedureChangeLog;
 use App\Models\ProcedureDocument;
 use App\Models\User;
-use App\Services\SettingsService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -17,19 +16,10 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Загрузка конкурсной документации ТЗП (черновик или опубликованная процедура).
  *
- * Фаза 6.6 + 6.7: для accepting — проверка срока редактирования и pending change log.
+ * Для опубликованных процедур создаёт версию документа и запись на согласование.
  */
 class UploadProcedureDocumentAction
 {
-    /**
-     * @param SettingsService $settings Глобальные настройки
-     * @return void
-     */
-    public function __construct(
-        private readonly SettingsService $settings,
-    ) {
-    }
-
     /**
      * Загружает документ процедуры.
      *
@@ -42,18 +32,18 @@ class UploadProcedureDocumentAction
      */
     public function execute(Procedure $procedure, UploadedFile $file, User $uploader): ProcedureDocument
     {
-        if ($procedure->status === ProcedureStatus::Draft) {
-            return $this->uploadDraftDocument($procedure, $file, $uploader);
+        if ($procedure->isManuallyClosed()) {
+            throw new DomainException(
+                message: 'Процедура закрыта вручную и недоступна для редактирования документации.',
+                statusCode: 422,
+            );
         }
 
         if ($procedure->status === ProcedureStatus::Accepting) {
             return $this->uploadPublishedDocument($procedure, $file, $uploader);
         }
 
-        throw new DomainException(
-            message: 'Документы можно менять только у черновика или процедуры в приёме заявок.',
-            statusCode: 422,
-        );
+        return $this->uploadDraftDocument($procedure, $file, $uploader);
     }
 
     /**
@@ -96,15 +86,6 @@ class UploadProcedureDocumentAction
         UploadedFile $file,
         User $uploader,
     ): ProcedureDocument {
-        if (! $this->settings->canEditProcedureDocuments($procedure)) {
-            $days = $this->settings->getInt(SettingsService::DOC_EDIT_DEADLINE_DAYS, 2);
-
-            throw new DomainException(
-                message: "Редактирование документации запрещено менее чем за {$days} дн. до окончания приёма.",
-                statusCode: 422,
-            );
-        }
-
         if (
             ProcedureChangeLog::query()
                 ->where('procedure_id', $procedure->id)

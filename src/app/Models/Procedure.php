@@ -73,6 +73,8 @@ class Procedure extends Model
         'ends_at',
         'published_at',
         'completed_at',
+        'manual_closed_at',
+        'manual_closed_by',
         'results_published',
         'storage_years',
         'source_procedure_id',
@@ -95,6 +97,7 @@ class Procedure extends Model
             'ends_at' => 'datetime',
             'published_at' => 'datetime',
             'completed_at' => 'datetime',
+            'manual_closed_at' => 'datetime',
             'results_published' => 'boolean',
             'storage_years' => 'integer',
         ];
@@ -164,6 +167,16 @@ class Procedure extends Model
     public function deletedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    public function manuallyClosedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'manual_closed_by');
+    }
+
+    public function isManuallyClosed(): bool
+    {
+        return $this->manual_closed_at !== null;
     }
 
     /**

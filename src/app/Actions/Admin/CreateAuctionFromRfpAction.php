@@ -104,6 +104,7 @@ class CreateAuctionFromRfpAction
         if (
             $source->type !== ProcedureType::RequestForProposal
             || $source->status !== ProcedureStatus::Completed
+            || $source->isManuallyClosed()
         ) {
             throw new DomainException(
                 message: 'Создать аукцион можно только по завершённому запросу предложений.',
