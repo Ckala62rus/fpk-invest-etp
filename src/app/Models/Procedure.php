@@ -33,6 +33,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $responsible_user_id Ответственный администратор торгов
  * @property int $created_by Кто создал процедуру
  * @property string|null $customer_contact_name ФИО заказчика (скрыто от участников)
+ * @property string|null $customer_contact_phone Телефон заказчика (скрыто от участников)
  * @property string|null $customer_contact_email Email заказчика (скрыто от участников)
  * @property \Illuminate\Support\Carbon|null $starts_at Дата и время начала
  * @property \Illuminate\Support\Carbon|null $ends_at Дата и время окончания
@@ -66,6 +67,7 @@ class Procedure extends Model
         'responsible_user_id',
         'created_by',
         'customer_contact_name',
+        'customer_contact_phone',
         'customer_contact_email',
         'starts_at',
         'ends_at',

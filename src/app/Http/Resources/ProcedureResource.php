@@ -71,6 +71,10 @@ class ProcedureResource extends JsonResource
                 ];
             }),
             'customer_contact_name' => $this->customer_contact_name,
+            'customer_contact_phone' => $this->when(
+                $request->user()?->hasAnyRole(['super_admin', 'trade_admin']),
+                $this->customer_contact_phone,
+            ),
             'customer_contact_email' => $this->customer_contact_email,
             'starts_at' => $this->starts_at?->toIso8601String(),
             'ends_at' => $this->ends_at?->toIso8601String(),

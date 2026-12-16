@@ -42,6 +42,10 @@ class UpdateProcedureAction
         }
 
         return DB::transaction(function () use ($procedure, $data, $editor): Procedure {
+            if ($procedure->type === ProcedureType::Auction) {
+                unset($data['customer_contact_phone']);
+            }
+
             $before = $procedure->only(array_keys($data));
 
             $procedure->update($data);

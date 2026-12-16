@@ -72,6 +72,7 @@ class ProcedureDraftTest extends TestCase
         $payload = $this->validPayload([
             'type' => ProcedureType::RequestForProposal->value,
             'title' => 'Запрос предложений на СМР',
+            'customer_contact_phone' => '+7 (999) 123-45-67',
         ]);
 
         $this->actingAs($admin)
@@ -80,6 +81,7 @@ class ProcedureDraftTest extends TestCase
             ->assertJsonPath('data.status', ProcedureStatus::Draft->value)
             ->assertJsonPath('data.type', ProcedureType::RequestForProposal->value)
             ->assertJsonPath('data.title', 'Запрос предложений на СМР')
+            ->assertJsonPath('data.customer_contact_phone', '+7 (999) 123-45-67')
             ->assertJsonPath('data.responsible_user_id', $admin->id)
             ->assertJsonPath('data.created_by', $admin->id)
             ->assertJsonPath('data.auction_setting', null);

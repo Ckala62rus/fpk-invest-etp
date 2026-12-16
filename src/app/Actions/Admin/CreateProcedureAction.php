@@ -50,6 +50,7 @@ class CreateProcedureAction
      *     description?: string|null,
      *     visibility?: string,
      *     customer_contact_name?: string|null,
+     *     customer_contact_phone?: string|null,
      *     customer_contact_email?: string|null,
      *     starts_at?: string|null,
      *     ends_at?: string|null,
@@ -77,6 +78,9 @@ class CreateProcedureAction
                 'responsible_user_id' => $data['responsible_user_id'] ?? $author->id,
                 'created_by' => $author->id,
                 'customer_contact_name' => $data['customer_contact_name'] ?? null,
+                'customer_contact_phone' => $type === ProcedureType::RequestForProposal
+                    ? ($data['customer_contact_phone'] ?? null)
+                    : null,
                 'customer_contact_email' => $data['customer_contact_email'] ?? null,
                 'starts_at' => $data['starts_at'] ?? null,
                 'ends_at' => $data['ends_at'] ?? null,
