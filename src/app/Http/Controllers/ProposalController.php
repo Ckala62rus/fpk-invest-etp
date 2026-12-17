@@ -44,7 +44,7 @@ class ProposalController extends ApiController
     }
 
     /**
-     * Создаёт или возвращает единственный черновик КП участника по процедуре.
+     * Создаёт или возвращает техническую запись КП участника по процедуре.
      */
     public function store(
         Procedure $procedure,
@@ -57,9 +57,6 @@ class ProposalController extends ApiController
 
         return $this->success(
             new ProposalResource($proposal->load('fieldValues.customField')),
-            $proposal->wasRecentlyCreated
-                ? 'Черновик коммерческого предложения создан.'
-                : 'Черновик коммерческого предложения восстановлен.',
         );
     }
 
