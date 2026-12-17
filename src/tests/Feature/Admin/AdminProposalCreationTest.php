@@ -47,12 +47,12 @@ class AdminProposalCreationTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('data.user_id', $participant->id)
-            ->assertJsonPath('data.status', ProposalStatus::Admitted->value);
+            ->assertJsonPath('data.status', ProposalStatus::Submitted->value);
 
         $this->assertDatabaseHas('proposals', [
             'procedure_id' => $procedure->id,
             'user_id' => $participant->id,
-            'status' => ProposalStatus::Admitted->value,
+            'status' => ProposalStatus::Submitted->value,
         ]);
     }
 
