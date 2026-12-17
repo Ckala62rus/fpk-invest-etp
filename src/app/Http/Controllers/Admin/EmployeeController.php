@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\EntityType;
 use App\Enums\UserStatus;
 use App\Http\Controllers\ApiController;
 use App\Http\Requests\Api\Admin\StoreEmployeeRequest;
 use App\Http\Requests\Api\Admin\UpdateEmployeeCredentialsRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Models\UserProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class EmployeeController extends ApiController
@@ -18,13 +21,14 @@ class EmployeeController extends ApiController
     {
         $query = User::query()
             ->where('account_type', 'employee')
-            ->with('roles')
+            ->with(['roles', 'profile'])
             ->orderBy('login');
 
         if ($search = trim((string) $request->query('search', ''))) {
             $query->where(function ($builder) use ($search): void {
                 $builder->where('login', 'ilike', "%{$search}%")
-                    ->orWhere('email', 'ilike', "%{$search}%");
+                    ->orWhere('email', 'ilike', "%{$search}%")
+                    ->orWhereHas('profile', fn ($profile) => $profile->where('name', 'ilike', "%{$search}%"));
             });
         }
 
@@ -36,31 +40,48 @@ class EmployeeController extends ApiController
 
     public function store(StoreEmployeeRequest $request): JsonResponse
     {
-        $employee = User::query()->create([
-            'login' => strtolower((string) $request->validated('login')),
-            'account_type' => 'employee',
-            'email' => strtolower((string) $request->validated('email')),
-            'password' => $request->validated('password'),
-            'status' => UserStatus::Active,
-            'email_verified_at' => now(),
-            'approved_at' => now(),
-            'approved_by' => $request->user()?->id,
-        ]);
-        $employee->syncRoles($request->validated('roles'));
-        $employee->load('roles');
+        /** @var User $employee */
+        $employee = DB::transaction(function () use ($request): User {
+            $employee = User::query()->create([
+                'login' => strtolower((string) $request->validated('login')),
+                'account_type' => 'employee',
+                'email' => strtolower((string) $request->validated('email')),
+                'password' => $request->validated('password'),
+                'status' => UserStatus::Active,
+                'email_verified_at' => now(),
+                'approved_at' => now(),
+                'approved_by' => $request->user()?->id,
+            ]);
+            $employee->syncRoles($request->validated('roles'));
 
-        activity('user')
-            ->causedBy($request->user())
-            ->performedOn($employee)
-            ->event('employee_created')
-            ->withProperties(['roles' => $employee->getRoleNames()->values()->all()])
-            ->log('Создан сотрудник ЭТП');
+            UserProfile::query()->updateOrCreate(
+                ['user_id' => $employee->id],
+                [
+                    'entity_type' => EntityType::Individual,
+                    'name' => $request->validated('name'),
+                ],
+            );
+
+            $employee->load(['roles', 'profile']);
+
+            activity('user')
+                ->causedBy($request->user())
+                ->performedOn($employee)
+                ->event('employee_created')
+                ->withProperties([
+                    'name' => $employee->profile?->name,
+                    'roles' => $employee->getRoleNames()->values()->all(),
+                ])
+                ->log('Создан сотрудник ЭТП');
+
+            return $employee;
+        });
 
         return $this->created(new UserResource($employee), 'Сотрудник создан.');
     }
 
     /**
-     * Исправляет логин или email внутреннего сотрудника.
+     * Обновляет учётные данные и ФИО внутреннего сотрудника.
      *
      * @throws NotFoundHttpException
      */
@@ -70,19 +91,39 @@ class EmployeeController extends ApiController
             throw new NotFoundHttpException('Сотрудник не найден.');
         }
 
-        $before = $employee->only(['login', 'email']);
-        $employee->update($request->validated());
-        $employee->load('roles');
+        $employee = DB::transaction(function () use ($request, $employee): User {
+            $before = [
+                ...$employee->only(['login', 'email']),
+                'name' => $employee->profile?->name,
+            ];
 
-        activity('user')
-            ->causedBy($request->user())
-            ->performedOn($employee)
-            ->event('employee_credentials_updated')
-            ->withProperties([
-                'before' => $before,
-                'after' => $employee->only(['login', 'email']),
-            ])
-            ->log('Обновлены учётные данные сотрудника ЭТП');
+            $employee->update($request->safe()->only(['login', 'email']));
+
+            UserProfile::query()->updateOrCreate(
+                ['user_id' => $employee->id],
+                [
+                    'entity_type' => EntityType::Individual,
+                    'name' => $request->validated('name'),
+                ],
+            );
+
+            $employee->load(['roles', 'profile']);
+
+            activity('user')
+                ->causedBy($request->user())
+                ->performedOn($employee)
+                ->event('employee_updated')
+                ->withProperties([
+                    'before' => $before,
+                    'after' => [
+                        ...$employee->only(['login', 'email']),
+                        'name' => $employee->profile?->name,
+                    ],
+                ])
+                ->log('Обновлены данные сотрудника ЭТП');
+
+            return $employee;
+        });
 
         return $this->success(new UserResource($employee), 'Данные сотрудника обновлены.');
     }

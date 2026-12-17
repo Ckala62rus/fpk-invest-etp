@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Обновление логина и email внутреннего сотрудника ЭТП.
+ * Обновление учётных данных и ФИО внутреннего сотрудника ЭТП.
  */
 class UpdateEmployeeCredentialsRequest extends FormRequest
 {
@@ -21,6 +21,7 @@ class UpdateEmployeeCredentialsRequest extends FormRequest
         $this->merge([
             'login' => strtolower(trim((string) $this->input('login'))),
             'email' => strtolower(trim((string) $this->input('email'))),
+            'name' => trim((string) $this->input('name')),
         ]);
     }
 
@@ -31,6 +32,7 @@ class UpdateEmployeeCredentialsRequest extends FormRequest
         $employeeId = $employee instanceof User ? $employee->id : $employee;
 
         return [
+            'name' => ['required', 'string', 'max:500'],
             'login' => [
                 'required',
                 'string',
