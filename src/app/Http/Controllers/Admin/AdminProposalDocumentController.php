@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ProposalStatus;
+use App\Exceptions\DomainException;
 use App\Http\Controllers\ApiController;
+use App\Http\Requests\Api\StoreProposalDocumentRequest;
+use App\Http\Resources\ProposalDocumentResource;
 use App\Models\Procedure;
 use App\Models\Proposal;
 use App\Models\ProposalDocument;
 use App\Models\User;
 use App\Services\ProposalVisibilityService;
 use App\Support\ProposalAccessLogger;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -27,6 +32,46 @@ class AdminProposalDocumentController extends ApiController
     public function __construct(
         private readonly ProposalVisibilityService $visibility,
     ) {
+    }
+
+    /**
+     * Прикрепляет документ к КП от имени контрагента.
+     *
+     * Сотрудник торгов может дополнять КП, пока оно находится на редактируемом статусе.
+     *
+     * @throws AccessDeniedHttpException|DomainException|NotFoundHttpException
+     */
+    public function store(
+        StoreProposalDocumentRequest $request,
+        Procedure $procedure,
+        int $proposal,
+    ): JsonResponse {
+        $this->assertCanManage($request->user());
+
+        $model = Proposal::query()
+            ->whereKey($proposal)
+            ->where('procedure_id', $procedure->id)
+            ->first();
+
+        if ($model === null) {
+            throw new NotFoundHttpException('Заявка не найдена в этой процедуре.');
+        }
+
+        $this->assertCanAttachDocuments($model);
+
+        $file = $request->file('document');
+        $path = $file->store("proposal_documents/{$model->id}", 'local');
+        $document = ProposalDocument::query()->create([
+            'proposal_id' => $model->id,
+            'file_path' => $path,
+            'file_name' => $file->getClientOriginalName(),
+            'type' => $request->validated('type'),
+        ]);
+
+        return $this->created(
+            new ProposalDocumentResource($document),
+            'Документ загружен.',
+        );
     }
 
     /**
@@ -97,6 +142,41 @@ class AdminProposalDocumentController extends ApiController
         }
 
         return Storage::disk('local')->download($file->file_path, $file->file_name);
+    }
+
+    /**
+     * @param Proposal $proposal КП
+     * @return void
+     *
+     * @throws DomainException
+     */
+    private function assertCanAttachDocuments(Proposal $proposal): void
+    {
+        if (! in_array($proposal->status, [
+            ProposalStatus::Draft,
+            ProposalStatus::Submitted,
+            ProposalStatus::Clarification,
+        ], true)) {
+            throw new DomainException(
+                message: 'Документы нельзя изменить на текущем статусе заявки.',
+                statusCode: 422,
+            );
+        }
+    }
+
+    /**
+     * @param User|null $user Сотрудник
+     * @return void
+     *
+     * @throws AccessDeniedHttpException
+     */
+    private function assertCanManage(?User $user): void
+    {
+        if ($user?->hasRole('super_admin') || $user?->hasRole('trade_admin')) {
+            return;
+        }
+
+        throw new AccessDeniedHttpException('Недостаточно прав для изменения документов КП.');
     }
 
     /**

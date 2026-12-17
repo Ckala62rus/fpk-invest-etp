@@ -90,6 +90,38 @@ class ProposalDocumentTest extends TestCase
     }
 
     /**
+     * Администратор торгов может прикрепить документ к КП от имени контрагента.
+     *
+     * @return void
+     */
+    public function test_trade_admin_can_upload_document_for_participant(): void
+    {
+        /** @var User&Authenticatable $tradeAdmin */
+        $tradeAdmin = User::factory()->create();
+        $tradeAdmin->assignRole('trade_admin');
+
+        /** @var User&Authenticatable $participant */
+        $participant = User::factory()->create();
+        $participant->assignRole('participant');
+
+        $proposal = Proposal::factory()->submitted()->create([
+            'user_id' => $participant->id,
+        ]);
+
+        $this->actingAs($tradeAdmin)
+            ->postJson('/api/admin/procedures/'.$proposal->procedure_id.'/proposals/'.$proposal->id.'/documents', [
+                'document' => UploadedFile::fake()->create('admin-kp.pdf', 100, 'application/pdf'),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.file_name', 'admin-kp.pdf');
+
+        $this->assertDatabaseHas('proposal_documents', [
+            'proposal_id' => $proposal->id,
+            'file_name' => 'admin-kp.pdf',
+        ]);
+    }
+
+    /**
      * Список документов своей заявки.
      *
      * @return void

@@ -530,6 +530,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->middleware('role:super_admin|trade_admin|auditor')
         ->whereNumber('procedure')
         ->whereNumber('proposal');
+    // Нужен, чтобы сотрудник приложил файл к КП от имени контрагента.
+    Route::post('/admin/procedures/{procedure}/proposals/{proposal}/documents', [AdminProposalDocumentController::class, 'store'])
+        ->middleware('role:super_admin|trade_admin')
+        ->whereNumber('procedure')
+        ->whereNumber('proposal');
     // Нужен, чтобы скачать или открыть PDF документа КП после дедлайна приёма.
     Route::get('/admin/procedures/{procedure}/proposals/{proposal}/documents/{document}/download', [AdminProposalDocumentController::class, 'download'])
         ->middleware('role:super_admin|trade_admin|auditor')
