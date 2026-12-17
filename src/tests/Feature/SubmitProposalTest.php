@@ -100,12 +100,12 @@ class SubmitProposalTest extends TestCase
                 ]],
             ])
             ->assertOk()
-            ->assertJsonPath('data.status', ProposalStatus::Admitted->value)
+            ->assertJsonPath('data.status', ProposalStatus::Submitted->value)
             ->assertJsonPath('data.field_values.0.value', '125000.50');
 
         $this->assertDatabaseHas('proposals', [
             'id' => $draft->id,
-            'status' => ProposalStatus::Admitted->value,
+            'status' => ProposalStatus::Submitted->value,
         ]);
         $this->assertNotNull($draft->fresh()->submitted_at);
         $this->assertNotNull($draft->fresh()->contract_form_agreed_at);

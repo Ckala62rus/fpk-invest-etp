@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Подаёт коммерческое предложение (КП) участником по запросу предложений.
  *
- * Заявки до окончания срока автоматически допускаются; поздние ожидают решения сотрудника.
+ * После подачи КП ожидает решения ответственного сотрудника.
  */
 class SubmitProposalAction
 {
@@ -52,9 +52,6 @@ class SubmitProposalAction
         $proposal = DB::transaction(function () use ($dto, $draft, $normalizedValues): Proposal {
             $now = now();
 
-            $isOnTime = $dto->procedure->ends_at !== null
-                && $dto->procedure->ends_at->greaterThanOrEqualTo($now);
-
             $proposal = $draft === null
                 ? Proposal::query()->create([
                     'procedure_id' => $dto->procedure->id,
@@ -73,7 +70,7 @@ class SubmitProposalAction
             }
 
             $proposal->update([
-                'status' => $isOnTime ? ProposalStatus::Admitted : ProposalStatus::Submitted,
+                'status' => ProposalStatus::Submitted,
                 'submitted_at' => $now,
                 'contract_form_agreed_at' => $now,
             ]);
