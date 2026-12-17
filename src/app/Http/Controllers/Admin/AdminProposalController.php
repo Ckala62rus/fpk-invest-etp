@@ -76,6 +76,7 @@ class AdminProposalController extends ApiController
                 'fieldValues.customField',
                 'documents',
                 'admissionDecision.decidedByUser:id,inn,email',
+                'admissionDecision.decidedByUser.profile:user_id,name',
             ])
             ->first();
 

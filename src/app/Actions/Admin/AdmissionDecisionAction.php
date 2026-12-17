@@ -63,7 +63,11 @@ class AdmissionDecisionAction
                         : 'Заявка отклонена',
                 );
 
-            return $record->fresh(['decidedByUser:id,inn,email', 'proposal']) ?? $record;
+            return $record->fresh([
+                'decidedByUser:id,inn,email',
+                'decidedByUser.profile:user_id,name',
+                'proposal',
+            ]) ?? $record;
         });
     }
 

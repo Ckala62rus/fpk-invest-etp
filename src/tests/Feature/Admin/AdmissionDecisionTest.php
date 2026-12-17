@@ -84,6 +84,7 @@ class AdmissionDecisionTest extends TestCase
         /** @var User&Authenticatable $admin */
         $admin = User::factory()->create(['email' => 'decider@example.test']);
         $admin->assignRole('trade_admin');
+        $admin->profile()->create(['name' => 'Иванов Иван Иванович']);
 
         $procedure = Procedure::factory()->accepting()->create();
         $proposal = Proposal::factory()->submitted()->create([
@@ -99,7 +100,7 @@ class AdmissionDecisionTest extends TestCase
         $this->actingAs($admin)
             ->getJson('/api/admin/procedures/'.$procedure->id.'/proposals/'.$proposal->id)
             ->assertOk()
-            ->assertJsonPath('data.admission_decision.decided_by_user.email', 'decider@example.test');
+            ->assertJsonPath('data.admission_decision.decided_by_user.name', 'Иванов Иван Иванович');
     }
 
     /**

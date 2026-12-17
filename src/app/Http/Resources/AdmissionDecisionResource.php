@@ -32,6 +32,7 @@ class AdmissionDecisionResource extends JsonResource
                     'id' => $this->decidedByUser->id,
                     'inn' => $this->decidedByUser->inn,
                     'email' => $this->decidedByUser->email,
+                    'name' => $this->decidedByUser->profile?->name,
                 ];
             }),
             'decided_at' => $this->decided_at?->toIso8601String(),
