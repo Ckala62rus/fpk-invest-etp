@@ -15,7 +15,6 @@ use App\Exceptions\DomainException;
 use App\Jobs\SendProposalSubmittedMailJob;
 use App\Models\ProcedureCustomField;
 use App\Models\Proposal;
-use App\Models\ProposalFieldValue;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -80,12 +79,14 @@ class SubmitProposalAction
             ]);
 
             foreach ($normalizedValues as $fieldId => $value) {
-                ProposalFieldValue::query()->updateOrCreate(
-                    [
+                DB::table('proposal_field_values')->upsert(
+                    [[
                         'proposal_id' => $proposal->id,
                         'procedure_custom_field_id' => $fieldId,
-                    ],
-                    ['value' => $value],
+                        'value' => $value,
+                    ]],
+                    ['proposal_id', 'procedure_custom_field_id'],
+                    ['value'],
                 );
             }
 
