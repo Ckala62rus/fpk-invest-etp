@@ -6,13 +6,13 @@ use App\DTOs\SubmitProposalDTO;
 use App\Enums\CustomFieldScope;
 use App\Enums\CustomFieldType;
 use App\Enums\ParticipantStatus;
-use App\Enums\ProcedureStatus;
 use App\Enums\ProcedureType;
 use App\Enums\ProcedureVisibility;
 use App\Enums\ProposalStatus;
 use App\Enums\UserStatus;
 use App\Exceptions\DomainException;
 use App\Jobs\SendProposalSubmittedMailJob;
+use App\Models\Procedure;
 use App\Models\ProcedureCustomField;
 use App\Models\Proposal;
 use Illuminate\Support\Collection;
@@ -50,6 +50,8 @@ class SubmitProposalAction
         );
 
         $proposal = DB::transaction(function () use ($dto, $draft, $normalizedValues): Proposal {
+            $lockedProcedure = Procedure::query()->lockForUpdate()->findOrFail($dto->procedure->id);
+            $this->assertProcedureCanAcceptProposals($lockedProcedure);
             $now = now();
 
             $proposal = $draft === null
@@ -138,12 +140,7 @@ class SubmitProposalAction
             );
         }
 
-        if ($dto->procedure->status !== ProcedureStatus::Accepting) {
-            throw new DomainException(
-                message: 'Приём коммерческих предложений сейчас закрыт.',
-                statusCode: 422,
-            );
-        }
+        $this->assertProcedureCanAcceptProposals($dto->procedure);
 
         if (! $dto->contractFormAgreed) {
             throw new DomainException(
@@ -197,6 +194,26 @@ class SubmitProposalAction
         if ($hasActive) {
             throw new DomainException(
                 message: 'Вы уже подали коммерческое предложение по этой процедуре.',
+                statusCode: 422,
+            );
+        }
+    }
+
+    /**
+     * @throws DomainException
+     */
+    private function assertProcedureCanAcceptProposals(Procedure $procedure): void
+    {
+        if ($procedure->isManuallyClosed()) {
+            throw new DomainException(
+                message: 'Приём коммерческих предложений закрыт вручную.',
+                statusCode: 422,
+            );
+        }
+
+        if (! $procedure->canAcceptProposals()) {
+            throw new DomainException(
+                message: 'Приём коммерческих предложений сейчас закрыт.',
                 statusCode: 422,
             );
         }

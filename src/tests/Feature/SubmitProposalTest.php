@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\CustomFieldScope;
 use App\Enums\CustomFieldType;
+use App\Enums\ProcedureStatus;
 use App\Enums\ProcedureType;
 use App\Enums\ProposalStatus;
+use App\Jobs\FinishExpiredRfpsJob;
 use App\Jobs\SendProposalSubmittedMailJob;
 use App\Models\Procedure;
 use App\Models\ProcedureCustomField;
@@ -131,6 +133,63 @@ class SubmitProposalTest extends TestCase
             ->postJson('/api/proposals/'.$draft->id.'/submit', ['contract_form_agreed' => true])
             ->assertOk()
             ->assertJsonPath('data.status', ProposalStatus::Submitted->value);
+    }
+
+    public function test_participant_can_create_and_submit_after_automatic_completion(): void
+    {
+        /** @var User&Authenticatable $participant */
+        $participant = User::factory()->create();
+        $participant->assignRole('participant');
+        $procedure = Procedure::factory()->accepting()->create([
+            'type' => ProcedureType::RequestForProposal,
+            'ends_at' => now()->subMinute(),
+        ]);
+
+        (new FinishExpiredRfpsJob())->handle();
+        $procedure->refresh();
+        $this->assertSame(ProcedureStatus::Completed, $procedure->status);
+        $this->assertNull($procedure->manual_closed_at);
+
+        $response = $this->actingAs($participant)
+            ->postJson('/api/procedures/'.$procedure->id.'/proposals')
+            ->assertOk()
+            ->assertJsonPath('data.status', ProposalStatus::Draft->value);
+
+        $this->actingAs($participant)
+            ->postJson('/api/proposals/'.$response->json('data.id').'/submit', [
+                'contract_form_agreed' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', ProposalStatus::Submitted->value);
+    }
+
+    public function test_manual_closure_blocks_draft_creation_and_submission(): void
+    {
+        /** @var User&Authenticatable $participant */
+        $participant = User::factory()->create();
+        $participant->assignRole('participant');
+        $procedure = Procedure::factory()->accepting()->create([
+            'type' => ProcedureType::RequestForProposal,
+            'manual_closed_at' => now(),
+            'status' => ProcedureStatus::Completed,
+        ]);
+
+        $this->actingAs($participant)
+            ->postJson('/api/procedures/'.$procedure->id.'/proposals')
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Приём коммерческих предложений закрыт вручную.');
+
+        $draft = Proposal::factory()->create([
+            'procedure_id' => $procedure->id,
+            'user_id' => $participant->id,
+        ]);
+
+        $this->actingAs($participant)
+            ->postJson('/api/proposals/'.$draft->id.'/submit', ['contract_form_agreed' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Приём коммерческих предложений закрыт вручную.');
+
+        $this->assertSame(ProposalStatus::Draft, $draft->fresh()->status);
     }
 
     public function test_cannot_create_draft_when_an_active_proposal_exists(): void

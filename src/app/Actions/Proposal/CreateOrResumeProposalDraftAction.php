@@ -3,7 +3,6 @@
 namespace App\Actions\Proposal;
 
 use App\Enums\ParticipantStatus;
-use App\Enums\ProcedureStatus;
 use App\Enums\ProcedureType;
 use App\Enums\ProcedureVisibility;
 use App\Enums\ProposalStatus;
@@ -24,7 +23,8 @@ class CreateOrResumeProposalDraftAction
         $this->assertCanStart($procedure, $participant);
 
         return DB::transaction(function () use ($procedure, $participant, $data): Proposal {
-            Procedure::query()->lockForUpdate()->findOrFail($procedure->id);
+            $lockedProcedure = Procedure::query()->lockForUpdate()->findOrFail($procedure->id);
+            $this->assertCanStart($lockedProcedure, $participant);
 
             $activeProposal = Proposal::query()
                 ->where('procedure_id', $procedure->id)
@@ -85,7 +85,11 @@ class CreateOrResumeProposalDraftAction
             throw new DomainException('Коммерческое предложение подаётся только на запрос предложений.', 422);
         }
 
-        if ($procedure->status !== ProcedureStatus::Accepting) {
+        if ($procedure->isManuallyClosed()) {
+            throw new DomainException('Приём коммерческих предложений закрыт вручную.', 422);
+        }
+
+        if (! $procedure->canAcceptProposals()) {
             throw new DomainException('Приём коммерческих предложений сейчас закрыт.', 422);
         }
 

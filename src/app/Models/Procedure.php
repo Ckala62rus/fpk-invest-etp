@@ -180,7 +180,27 @@ class Procedure extends Model
     }
 
     /**
-     * Исходная процедура запроса предложений (1-й этап), если аукцион — 2-й этап.
+     * Допускает ли процедура создание и подачу КП.
+     *
+     * Автоматически завершённый по сроку запрос предложений продолжает принимать КП
+     * для последующего решения администратора. Ручное закрытие всегда блокирует подачу.
+     */
+    public function canAcceptProposals(): bool
+    {
+        if ($this->type !== ProcedureType::RequestForProposal || $this->isManuallyClosed()) {
+            return false;
+        }
+
+        return $this->status === ProcedureStatus::Accepting
+            || (
+                $this->status === ProcedureStatus::Completed
+                && $this->ends_at !== null
+                && $this->ends_at->isPast()
+            );
+    }
+
+    /**
+     * Исходная процедура запроса предложений (1-й этап), если аукцион — 2-й этап,
      *
      * Связывает КП и последующий аукцион; используется для допуска только участников 1-го этапа.
      */
