@@ -19,11 +19,11 @@ class CreateOrResumeProposalDraftAction
     /**
      * @throws DomainException
      */
-    public function execute(Procedure $procedure, User $participant): Proposal
+    public function execute(Procedure $procedure, User $participant, array $data = []): Proposal
     {
         $this->assertCanStart($procedure, $participant);
 
-        return DB::transaction(function () use ($procedure, $participant): Proposal {
+        return DB::transaction(function () use ($procedure, $participant, $data): Proposal {
             Procedure::query()->lockForUpdate()->findOrFail($procedure->id);
 
             $activeProposal = Proposal::query()
@@ -40,7 +40,7 @@ class CreateOrResumeProposalDraftAction
                 );
             }
 
-            return Proposal::query()->firstOrCreate(
+            $proposal = Proposal::query()->firstOrCreate(
                 [
                     'procedure_id' => $procedure->id,
                     'user_id' => $participant->id,
@@ -51,6 +51,24 @@ class CreateOrResumeProposalDraftAction
                     'parent_proposal_id' => null,
                 ],
             );
+
+            foreach ($data['field_values'] ?? [] as $row) {
+                DB::table('proposal_field_values')->upsert(
+                    [[
+                        'proposal_id' => $proposal->id,
+                        'procedure_custom_field_id' => (int) $row['procedure_custom_field_id'],
+                        'value' => $row['value'] ?? null,
+                    ]],
+                    ['proposal_id', 'procedure_custom_field_id'],
+                    ['value'],
+                );
+            }
+
+            if (($data['contract_form_agreed'] ?? false) && $proposal->contract_form_agreed_at === null) {
+                $proposal->update(['contract_form_agreed_at' => now()]);
+            }
+
+            return $proposal->fresh(['fieldValues.customField']) ?? $proposal;
         });
     }
 

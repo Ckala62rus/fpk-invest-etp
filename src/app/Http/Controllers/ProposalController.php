@@ -6,6 +6,7 @@ use App\Actions\Proposal\CreateOrResumeProposalDraftAction;
 use App\Actions\Proposal\SubmitProposalAction;
 use App\DTOs\SubmitProposalDTO;
 use App\Exceptions\DomainException;
+use App\Http\Requests\Api\StoreProposalDraftRequest;
 use App\Http\Requests\Api\SubmitProposalRequest;
 use App\Http\Resources\ProposalResource;
 use App\Models\Procedure;
@@ -47,13 +48,14 @@ class ProposalController extends ApiController
      * Создаёт или возвращает техническую запись КП участника по процедуре.
      */
     public function store(
+        StoreProposalDraftRequest $request,
         Procedure $procedure,
         CreateOrResumeProposalDraftAction $action,
     ): JsonResponse {
         /** @var User $participant */
         $participant = auth()->user();
 
-        $proposal = $action->execute($procedure, $participant);
+        $proposal = $action->execute($procedure, $participant, $request->validated());
 
         return $this->success(
             new ProposalResource($proposal->load('fieldValues.customField')),
