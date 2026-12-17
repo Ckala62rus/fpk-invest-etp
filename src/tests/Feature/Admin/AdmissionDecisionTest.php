@@ -75,6 +75,34 @@ class AdmissionDecisionTest extends TestCase
     }
 
     /**
+     * Карточка КП содержит данные сотрудника, принявшего решение.
+     *
+     * @return void
+     */
+    public function test_admin_proposal_card_includes_decision_maker(): void
+    {
+        /** @var User&Authenticatable $admin */
+        $admin = User::factory()->create(['email' => 'decider@example.test']);
+        $admin->assignRole('trade_admin');
+
+        $procedure = Procedure::factory()->accepting()->create();
+        $proposal = Proposal::factory()->submitted()->create([
+            'procedure_id' => $procedure->id,
+        ]);
+        AdmissionDecision::query()->create([
+            'proposal_id' => $proposal->id,
+            'decision' => AdmissionDecisionEnum::Admit,
+            'decided_by' => $admin->id,
+            'decided_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson('/api/admin/procedures/'.$procedure->id.'/proposals/'.$proposal->id)
+            ->assertOk()
+            ->assertJsonPath('data.admission_decision.decided_by_user.email', 'decider@example.test');
+    }
+
+    /**
      * Причина обязательна при недопуске.
      *
      * @return void
