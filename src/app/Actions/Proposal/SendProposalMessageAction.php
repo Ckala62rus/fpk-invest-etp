@@ -145,8 +145,9 @@ class SendProposalMessageAction
             return;
         }
 
-        // Обычные сообщения — пока заявка в работе по уточнению / рассмотрению
+        // Обычные сообщения доступны также в черновике, но не после допуска или отклонения.
         $chatAllowed = [
+            ProposalStatus::Draft,
             ProposalStatus::Submitted,
             ProposalStatus::UnderReview,
             ProposalStatus::Clarification,

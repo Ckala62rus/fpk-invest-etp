@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Proposal\CreateOrResumeProposalDraftAction;
 use App\Actions\Proposal\SubmitProposalAction;
 use App\DTOs\SubmitProposalDTO;
 use App\Exceptions\DomainException;
@@ -43,28 +44,48 @@ class ProposalController extends ApiController
     }
 
     /**
-     * Подаёт коммерческое предложение по запросу предложений.
-     *
-     * @param SubmitProposalRequest $request Валидированные данные КП
-     * @param Procedure $procedure Целевая ТЗП (торгово-закупочная процедура)
-     * @param SubmitProposalAction $action Бизнес-операция подачи
-     * @return JsonResponse
-     *
-     * @throws DomainException
+     * Создаёт или возвращает единственный черновик КП участника по процедуре.
      */
     public function store(
-        SubmitProposalRequest $request,
         Procedure $procedure,
+        CreateOrResumeProposalDraftAction $action,
+    ): JsonResponse {
+        /** @var User $participant */
+        $participant = auth()->user();
+
+        $proposal = $action->execute($procedure, $participant);
+
+        return $this->success(
+            new ProposalResource($proposal->load('fieldValues.customField')),
+            $proposal->wasRecentlyCreated
+                ? 'Черновик коммерческого предложения создан.'
+                : 'Черновик коммерческого предложения восстановлен.',
+        );
+    }
+
+    /**
+     * Окончательно подаёт свой черновик коммерческого предложения.
+     *
+     * @throws AccessDeniedHttpException|DomainException
+     */
+    public function submit(
+        SubmitProposalRequest $request,
+        Proposal $proposal,
         SubmitProposalAction $action,
     ): JsonResponse {
         /** @var User $participant */
         $participant = $request->user();
 
+        if ((int) $proposal->user_id !== (int) $participant->id) {
+            throw new AccessDeniedHttpException('Подать можно только свою заявку.');
+        }
+
         $proposal = $action->execute(
-            SubmitProposalDTO::fromRequest($procedure, $participant, $request),
+            SubmitProposalDTO::fromRequest($proposal->procedure, $participant, $request),
+            $proposal,
         );
 
-        return $this->created(
+        return $this->success(
             new ProposalResource($proposal),
             'Коммерческое предложение подано.',
         );

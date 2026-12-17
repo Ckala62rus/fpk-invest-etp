@@ -55,6 +55,29 @@ class ProposalMessageTest extends TestCase
     }
 
     /**
+     * Участник может писать обычные сообщения в черновике.
+     *
+     * @return void
+     */
+    public function test_owner_can_send_message_in_draft(): void
+    {
+        /** @var User&Authenticatable $participant */
+        $participant = User::factory()->create();
+        $participant->assignRole('participant');
+
+        $proposal = Proposal::factory()->create([
+            'user_id' => $participant->id,
+            'status' => ProposalStatus::Draft,
+        ]);
+
+        $this->actingAs($participant)
+            ->postJson('/api/proposals/'.$proposal->id.'/messages', [
+                'message' => 'Вопрос по черновику.',
+            ])
+            ->assertCreated();
+    }
+
+    /**
      * Админ запрашивает уточнение со сроком ≥ 2 рабочих дня.
      *
      * @return void

@@ -174,12 +174,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->whereNumber('procedure')
         ->whereNumber('document');
 
-        // Нужен, чтобы участник подал КП на запрос предложений.
-        Route::post('/procedures/{procedure}/proposals', [ProposalController::class, 'store'])
+    // Нужен, чтобы участник создал или продолжил черновик КП.
+    Route::post('/procedures/{procedure}/proposals', [ProposalController::class, 'store'])
         ->middleware('role:participant')
         ->whereNumber('procedure');
 
     Route::middleware('role:participant')->group(function (): void {
+        // Нужен, чтобы участник окончательно подал свой черновик КП.
+        Route::post('/proposals/{proposal}/submit', [ProposalController::class, 'submit'])
+            ->whereNumber('proposal');
         // Нужен, чтобы участник увидел список своих КП без знания ID.
         Route::get('/proposals', [ProposalController::class, 'index']);
         // Нужен, чтобы участник увидел файлы своего КП (коммерческого предложения).

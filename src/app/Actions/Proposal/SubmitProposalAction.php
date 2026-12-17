@@ -34,9 +34,9 @@ class SubmitProposalAction
      *
      * @throws DomainException Если нельзя подать заявку или поля заполнены неверно
      */
-    public function execute(SubmitProposalDTO $dto): Proposal
+    public function execute(SubmitProposalDTO $dto, ?Proposal $draft = null): Proposal
     {
-        $this->assertCanSubmit($dto);
+        $this->assertCanSubmit($dto, $draft);
 
         /** @var Collection<int, ProcedureCustomField> $participantFields */
         $participantFields = $dto->procedure->customFields()
@@ -50,28 +50,43 @@ class SubmitProposalAction
             $dto->fieldValues,
         );
 
-        $proposal = DB::transaction(function () use ($dto, $normalizedValues): Proposal {
+        $proposal = DB::transaction(function () use ($dto, $draft, $normalizedValues): Proposal {
             $now = now();
 
             $isOnTime = $dto->procedure->ends_at !== null
                 && $dto->procedure->ends_at->greaterThanOrEqualTo($now);
 
-            $proposal = Proposal::query()->create([
-                'procedure_id' => $dto->procedure->id,
-                'user_id' => $dto->participant->id,
+            $proposal = $draft === null
+                ? Proposal::query()->create([
+                    'procedure_id' => $dto->procedure->id,
+                    'user_id' => $dto->participant->id,
+                    'status' => ProposalStatus::Draft,
+                    'version' => 1,
+                    'parent_proposal_id' => null,
+                ])
+                : Proposal::query()->lockForUpdate()->findOrFail($draft->id);
+
+            if ($draft !== null && $proposal->status !== ProposalStatus::Draft) {
+                throw new DomainException(
+                    message: 'Подать можно только свой черновик коммерческого предложения.',
+                    statusCode: 422,
+                );
+            }
+
+            $proposal->update([
                 'status' => $isOnTime ? ProposalStatus::Admitted : ProposalStatus::Submitted,
                 'submitted_at' => $now,
-                'contract_form_agreed_at' => $dto->contractFormAgreed ? $now : null,
-                'version' => 1,
-                'parent_proposal_id' => null,
+                'contract_form_agreed_at' => $now,
             ]);
 
             foreach ($normalizedValues as $fieldId => $value) {
-                ProposalFieldValue::query()->create([
-                    'proposal_id' => $proposal->id,
-                    'procedure_custom_field_id' => $fieldId,
-                    'value' => $value,
-                ]);
+                ProposalFieldValue::query()->updateOrCreate(
+                    [
+                        'proposal_id' => $proposal->id,
+                        'procedure_custom_field_id' => $fieldId,
+                    ],
+                    ['value' => $value],
+                );
             }
 
             activity('proposal')
@@ -102,7 +117,7 @@ class SubmitProposalAction
      *
      * @throws DomainException
      */
-    private function assertCanSubmit(SubmitProposalDTO $dto): void
+    private function assertCanSubmit(SubmitProposalDTO $dto, ?Proposal $draft): void
     {
         if ($dto->participant->status !== UserStatus::Active) {
             throw new DomainException(
@@ -157,6 +172,21 @@ class SubmitProposalAction
                     statusCode: 403,
                 );
             }
+        }
+
+        if ($draft !== null) {
+            if (
+                $draft->status !== ProposalStatus::Draft
+                || (int) $draft->procedure_id !== (int) $dto->procedure->id
+                || (int) $draft->user_id !== (int) $dto->participant->id
+            ) {
+                throw new DomainException(
+                    message: 'Подать можно только свой черновик коммерческого предложения.',
+                    statusCode: 422,
+                );
+            }
+
+            return;
         }
 
         // Один активный КП на пару процедура+участник (отклонённые не блокируют повторную подачу)

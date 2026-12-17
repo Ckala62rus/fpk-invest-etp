@@ -67,6 +67,29 @@ class ProposalDocumentTest extends TestCase
     }
 
     /**
+     * Черновик остаётся доступным для загрузки документов.
+     *
+     * @return void
+     */
+    public function test_owner_can_upload_document_to_draft(): void
+    {
+        /** @var User&Authenticatable $participant */
+        $participant = User::factory()->create();
+        $participant->assignRole('participant');
+
+        $proposal = Proposal::factory()->create([
+            'user_id' => $participant->id,
+            'status' => ProposalStatus::Draft,
+        ]);
+
+        $this->actingAs($participant)
+            ->postJson('/api/proposals/'.$proposal->id.'/documents', [
+                'document' => UploadedFile::fake()->create('draft.pdf', 10, 'application/pdf'),
+            ])
+            ->assertCreated();
+    }
+
+    /**
      * Список документов своей заявки.
      *
      * @return void
